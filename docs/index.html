@@ -162,7 +162,7 @@
 /* ================= 状态 ================= */
 const PRICE = 0.5, FREE = 20;
 const S = {
-  bal: FREE, total: 0, mail: "", pay: [], cadence: 180, steps: 0, runM: 0, sat: false, nick: "", anon: true, varAmp: 0, varFactor: 1, varSeed: 0, jitter: 0, jumpSeed: 0, pos: { lat: 39.9087, lng: 116.3975 },
+  bal: FREE, total: 0, mail: "", pay: [], cadence: 180, steps: 0, runM: 0, sat: false, nick: "", anon: true, varAmp: 0, varFactor: 1, varSeed: 0, jitter: 0, jumpSeed: 0, loop: 1, lap: 0, pos: { lat: 39.9087, lng: 116.3975 },
   running: false, dist: 0, view: "home"
 };
 try {
@@ -172,7 +172,7 @@ try {
 S.running = false;
 
 function save() {
-  try { localStorage.setItem("dafeiyu", JSON.stringify({ bal: S.bal, total: S.total, mail: S.mail, cadence: S.cadence, sat: S.sat, nick: S.nick, anon: S.anon, varAmp: S.varAmp, jitter: S.jitter })); } catch (e) {}
+  try { localStorage.setItem("dafeiyu", JSON.stringify({ bal: S.bal, total: S.total, mail: S.mail, cadence: S.cadence, sat: S.sat, nick: S.nick, anon: S.anon, varAmp: S.varAmp, jitter: S.jitter, loop: S.loop })); } catch (e) {}
 }
 const $ = (s) => document.querySelector(s);
 const fmt = (n, d = 2) => Number(n).toFixed(d);
@@ -210,10 +210,10 @@ function shade(hex, k) {
 
 /* ================= 首页 ================= */
 const CARDS = [
-  { k: "charge",   c: "#ffb020", t: "赞赏支持", s: "完全免费 · 赞赏随意" },
   { k: "track",    c: "#35d07f", t: "轨迹模式", s: "预设路线，自动沿着跑" },
   { k: "tutorial", c: "#a78bfa", t: "使用教程", s: "操作步骤都在这里" },
   { k: "nfc",      c: "#22d3ee", t: "NFC 模拟", s: "读卡 / 模拟刷卡" },
+  { k: "charge",   c: "#ffb020", t: "赞赏支持", s: "完全免费 · 赞赏随意" },
   { k: "feedback", c: "#60a5fa", t: "意见反馈", s: "反馈邮箱 3200962478@qq.com" }
 ];
 
@@ -252,7 +252,7 @@ function renderHome() {
           <span class="hint" id="varhint"></span>
         </div>
         <button class="runbtn ${S.running ? "stop" : ""}" id="run">${S.running ? "停止跑步" : "开始跑步"}</button>
-        <div class="foot">完全免费 · 赞赏随意 · v1.1.2</div>
+        <div class="foot">完全免费 · 赞赏随意 · v1.1.3</div>
       </div>
       <div class="cards">${cards}</div>
     </div>`;
@@ -744,6 +744,12 @@ function renderTrack() {
       <button class="vbtn ${S.jitter === 10 ? "on" : ""}" data-j="10">明显</button>
       <span class="hint" id="jhint"></span>
     </div>
+    <div class="cade" style="margin-top:10px">
+      <span class="lab">循环跑步</span>
+      <button class="vbtn ${S.loop ? "on" : ""}" data-loop="1">开</button>
+      <button class="vbtn ${S.loop ? "" : "on"}" data-loop="0">关</button>
+      <span class="hint" id="loophint"></span>
+    </div>
     <div class="box" style="margin-top:12px"><h3>说明</h3><p>· 至少两个路点才能形成路线；
 · 开跑后沿路线循环推进，速度由首页「步频」决定；
 · 当前坐标会实时跟着路线走（软件内的模拟位置）。</p></div>
@@ -770,6 +776,16 @@ function renderTrack() {
       b.classList.add("on");
       const jh = $("#jhint");
       if (jh) jh.textContent = S.jitter > 0 ? ("+" + S.jitter + " 米随机偏移 · 每圈微旋转") : "";
+    };
+  });
+  app.querySelectorAll(".vbtn[data-loop]").forEach(function (b) {
+    b.onclick = function () {
+      S.loop = b.dataset.loop === "1" ? 1 : 0;
+      save();
+      app.querySelectorAll(".vbtn[data-loop]").forEach(function (x) { x.classList.remove("on"); });
+      b.classList.add("on");
+      const lh = $("#loophint");
+      if (lh) lh.textContent = S.loop ? "跑完一圈接着下一圈" : "跑完一圈自动停止";
     };
   });
   $("#loc").onclick = function () { toast("正在实时定位…"); if (geoWatch !== null) { navigator.geolocation.clearWatch(geoWatch); geoWatch = null; } startRealTimeLocation(); };
@@ -905,6 +921,7 @@ window.toggleRun = function () { if (S.running) stopRun(); else startRun(); };
 function startRun() {
   S.running = true;
   S.steps = 0;
+  S.lap = 1;
   S.runM = 0;
   runTimer = setInterval(tickRun, 1000);
   if (window.Native && Native.show) { try { Native.show(); } catch (e) {} }
@@ -941,6 +958,18 @@ function tickRun() {
   S.steps += S.cadence / 60;
   S.runM = (S.runM || 0) + m;
   trackProg = (S.total / 2) % 1;
+  const totalLen = mapPts.length >= 2 ? pathLength(mapPts) : 0;
+  if (totalLen > 0) {
+    const lapNow = Math.floor(S.runM / totalLen) + 1;
+    if (lapNow !== S.lap) {
+      S.lap = lapNow;
+      if (!S.loop) {
+        stopRun();
+        toast("已跑完 1 圈（" + (totalLen / 1000).toFixed(2) + " km），自动停止");
+        return;
+      }
+    }
+  }
   save();
   const km = $("#km"); if (km) km.textContent = fmt(S.total);
   const pc = $("#pace"); if (pc) pc.textContent = paceText(S.cadence);
