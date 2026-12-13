@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
@@ -154,7 +154,7 @@
 /* ================= 状态 ================= */
 const PRICE = 0.5, FREE = 20;
 const S = {
-  bal: FREE, total: 0, mail: "", pay: [], cadence: 180, steps: 0, runM: 0, sat: false, nick: "", anon: true, varAmp: 0, varFactor: 1, varSeed: 0, jitter: 0, jumpSeed: 0, loop: 1, lap: 0, pos: { lat: 39.9087, lng: 116.3975 },
+  bal: FREE, total: 0, mail: "", pay: [], cadence: 180, steps: 0, runM: 0, sat: false, nick: "", anon: true, varAmp: 0, varFactor: 1, varSeed: 0, jitter: 0, jumpSeed: 0, loop: 1, lap: 0, mock: 0, pos: { lat: 39.9087, lng: 116.3975 },
   running: false, dist: 0, view: "home"
 };
 try {
@@ -164,7 +164,7 @@ try {
 S.running = false;
 
 function save() {
-  try { localStorage.setItem("dafeiyu", JSON.stringify({ bal: S.bal, total: S.total, mail: S.mail, cadence: S.cadence, sat: S.sat, nick: S.nick, anon: S.anon, varAmp: S.varAmp, jitter: S.jitter, loop: S.loop })); } catch (e) {}
+  try { localStorage.setItem("dafeiyu", JSON.stringify({ bal: S.bal, total: S.total, mail: S.mail, cadence: S.cadence, sat: S.sat, nick: S.nick, anon: S.anon, varAmp: S.varAmp, jitter: S.jitter, loop: S.loop, mock: S.mock })); } catch (e) {}
 }
 const $ = (s) => document.querySelector(s);
 const fmt = (n, d = 2) => Number(n).toFixed(d);
@@ -244,7 +244,7 @@ function renderHome() {
           <span class="hint" id="varhint"></span>
         </div>
         <button class="runbtn ${S.running ? "stop" : ""}" id="run">${S.running ? "停止跑步" : "开始跑步"}</button>
-        <div class="foot">完全免费 · 赞赏随意 · v1.1.3</div>
+        <div class="foot">完全免费 · 赞赏随意 · v1.1.4</div>
       </div>
       <div class="cards">${cards}</div>
     </div>`;
@@ -593,9 +593,11 @@ function startRealTimeLocation() {
   geoWatch = navigator.geolocation.watchPosition(
     function (pos) {
       const lat = pos.coords.latitude, lng = pos.coords.longitude;
-      S.pos = { lat: lat, lng: lng };
       S.acc = Math.round(pos.coords.accuracy || 0);
       S.real = true;
+      // 跑步中且有路线时，位置由路线决定，不要被真实定位覆盖
+      if (S.running && mapPts.length >= 2) { updatePosLine(); return; }
+      S.pos = { lat: lat, lng: lng };
       if (mapCtx) {
         mapCtx.pos.setLatLng([lat, lng]);
         if (!mapCtx.userMoved) mapCtx.map.setView([lat, lng], 16);
@@ -742,6 +744,12 @@ function renderTrack() {
       <button class="vbtn ${S.loop ? "" : "on"}" data-loop="0">关</button>
       <span class="hint" id="loophint"></span>
     </div>
+    <div class="cade" style="margin-top:10px">
+      <span class="lab">模拟定位</span>
+      <button class="vbtn ${S.mock ? "" : "on"}" data-mock="0">关</button>
+      <button class="vbtn ${S.mock ? "on" : ""}" data-mock="1">开</button>
+      <span class="hint" id="mockhint"></span>
+    </div>
     <div class="box" style="margin-top:12px"><h3>说明</h3><p>· 至少两个路点才能形成路线；
 · 开跑后沿路线循环推进，速度由首页「步频」决定；
 · 当前坐标会实时跟着路线走（软件内的模拟位置）。</p></div>
@@ -780,6 +788,28 @@ function renderTrack() {
       if (lh) lh.textContent = S.loop ? "跑完一圈接着下一圈" : "跑完一圈自动停止";
     };
   });
+  app.querySelectorAll(".vbtn[data-mock]").forEach(function (b) {
+    b.onclick = function () {
+      const want = b.dataset.mock === "1";
+      if (want) {
+        if (window.Native && Native.mockStart) {
+          let ok = false;
+          try { ok = Native.mockStart(); } catch (e) {}
+          if (!ok) { toast("请先在开发者选项里把本应用设为模拟位置应用"); return; }
+        } else {
+          toast("当前平台不支持系统级模拟定位"); return;
+        }
+      } else if (window.Native && Native.mockStop) {
+        try { Native.mockStop(); } catch (e) {}
+      }
+      S.mock = want ? 1 : 0;
+      save();
+      app.querySelectorAll(".vbtn[data-mock]").forEach(function (x) { x.classList.remove("on"); });
+      b.classList.add("on");
+      const mh = $("#mockhint");
+      if (mh) mh.textContent = S.mock ? "已接管系统 GPS，其它 App 也会看到这个位置" : "";
+    };
+  });
   $("#loc").onclick = function () { toast("正在实时定位…"); if (geoWatch !== null) { navigator.geolocation.clearWatch(geoWatch); geoWatch = null; } startRealTimeLocation(); };
   $("#demo").onclick = function () { addDemoRoute(); toast("已生成示例路线，点「开始跑步」"); };
   $("#go").onclick = function () { S.running ? stopRun() : startRun(); };
@@ -791,6 +821,33 @@ function renderTrack() {
     bindCanvasTrack();
   });
   updatePosLine();
+}
+
+function drawTrack() {
+  const cv = document.getElementById("track");
+  if (!cv || !cv.getContext) return;
+  const ctx = cv.getContext("2d");
+  const w = cv.width = cv.clientWidth || 600;
+  const h = cv.height = cv.clientHeight || 340;
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = "#0b1220"; ctx.fillRect(0, 0, w, h);
+  if (!trackPts.length) return;
+  let minLat = 90, maxLat = -90, minLng = 180, maxLng = -180;
+  trackPts.forEach(function (p) {
+    if (p.lat < minLat) minLat = p.lat; if (p.lat > maxLat) maxLat = p.lat;
+    if (p.lng < minLng) minLng = p.lng; if (p.lng > maxLng) maxLng = p.lng;
+  });
+  const dx = (maxLng - minLng) || 0.001, dy = (maxLat - minLat) || 0.001;
+  const px = function (p) { return (p.lng - minLng) / dx * (w - 60) + 30; };
+  const py = function (p) { return h - ((p.lat - minLat) / dy * (h - 60) + 30); };
+  ctx.strokeStyle = "#35d07f"; ctx.lineWidth = 4; ctx.lineJoin = "round";
+  ctx.beginPath();
+  trackPts.forEach(function (p, i) { if (i) ctx.lineTo(px(p), py(p)); else ctx.moveTo(px(p), py(p)); });
+  ctx.stroke();
+  if (S.pos) {
+    ctx.fillStyle = "#4d6bfe";
+    ctx.beginPath(); ctx.arc(px(S.pos), py(S.pos), 7, 0, Math.PI * 2); ctx.fill();
+  }
 }
 
 function bindCanvasTrack() {
@@ -832,7 +889,10 @@ function renderTutorial() {
 ④ 电池/后台：设置 → 电池 → 应用耗电管理 → 大肥鱼快跑 → 选「不限制 / 允许后台活动」，
    否则息屏后跑步会停、小窗会消失；
 ⑤ 国产系统额外项：华为「应用启动管理」设为手动并全开、关闭「纯净模式」；
-   小米/Redmi 打开「自启动」「后台弹出界面」；OPPO/vivo 允许「后台运行」「锁屏显示」。</p></div>
+   小米/Redmi 打开「自启动」「后台弹出界面」；OPPO/vivo 允许「后台运行」「锁屏显示」；<br>
+⑥ 系统级模拟定位（可选，安卓）：设置 → 关于手机 → 连点「版本号」7 次开启开发者选项 →<br>
+   开发者选项 → 「选择模拟位置信息应用」→ 选「大肥鱼快跑」→ 回到轨迹模式把「模拟定位」设为开。<br>
+   开启后本应用会把 GPS 坐标真的改成路线上的位置，其它 App 读到的也是这个位置。</p></div>
     <div class="box"><h3>6. 地图加载不出来</h3><p>地图和卫星图需要联网（Wi-Fi 或流量），且需要允许应用访问网络：
 · 检查手机的「数据网络 / WLAN」是否对该应用开放（部分手机有「应用联网管理」）；
 · 关闭省电模式或 VPN 后再试；
@@ -926,6 +986,7 @@ function stopRun() {
   refreshRunUI();
   save();
   if (window.Native && Native.update) { try { Native.update("已停止  ·  " + fmt(S.total) + " km", "0"); } catch (e) {} }
+  if (window.Native && Native.mockStop) { try { Native.mockStop(); } catch (e) {} }
 }
 function refreshRunUI() {
   const b = $("#run");
@@ -966,6 +1027,9 @@ function tickRun() {
   const km = $("#km"); if (km) km.textContent = fmt(S.total);
   const pc = $("#pace"); if (pc) pc.textContent = paceText(S.cadence);
   updateCadenceHint();
+  if (S.mock && window.Native && Native.pushPos && S.pos) {
+    try { Native.pushPos(S.pos.lat, S.pos.lng, m); } catch (e) {}
+  }
   if (S.view === "track") { drawTrack(); updateMapPosition(); updatePosLine(); }
   if (window.Native && Native.update) {
     try { Native.update("配速 " + paceText(S.cadence) + "  ·  " + fmt(S.total) + " km  ·  " + Math.floor(S.steps) + " 步", S.running ? "1" : "0"); } catch (e) {}
