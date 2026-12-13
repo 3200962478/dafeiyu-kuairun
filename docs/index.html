@@ -1,0 +1,997 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B0F16">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="大肥鱼快跑">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>大肥鱼快跑</title>
+<style>
+  :root{
+    --bg:#0b0f16; --card:#161b26; --stroke:#232a3a; --txt:#fff; --sub:#8c97ac;
+    --gold:#ffb020; --green:#35d07f; --purple:#a78bfa; --cyan:#22d3ee; --pink:#f472b6; --blue:#60a5fa; --red:#ff5a6e;
+    --ds:#4d6bfe;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:var(--bg);color:var(--txt);padding-bottom:env(safe-area-inset-bottom);
+       font:14px/1.5 "Microsoft YaHei UI","Microsoft YaHei","PingFang SC",sans-serif;
+       overflow:hidden;user-select:none}
+  #app{height:100vh}
+
+  /* ---------- 首页：左右分栏 ---------- */
+  .home{height:100%;display:grid;grid-template-columns:minmax(360px,0.95fr) 1.25fr;
+        gap:26px;padding:22px 30px}
+  .brand{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0}
+  .brand canvas{width:100%;flex:1;min-height:120px}
+  .title{font-size:38px;font-weight:800;letter-spacing:.08em;margin:6px 0 2px;text-align:center}
+  .status{color:var(--sub);font-size:14px;text-align:center}
+  .status b{color:#fff;font-weight:600}
+  .mailline{font-size:13px;color:#5c667a;margin-top:4px;text-align:center}
+  .mailline.on{color:var(--green)}
+  .runbtn{margin-top:18px;width:100%;border:0;border-radius:16px;padding:16px 0;
+          font-size:17px;font-weight:700;color:#06140c;background:var(--green);cursor:pointer;
+          transition:transform .08s ease, background .15s}
+  .runbtn:active{transform:scale(.99)}
+  .runbtn.stop{background:var(--red);color:#2a0409}
+  .foot{margin-top:12px;font-size:12px;color:#4a5364;text-align:center}
+
+  .cards{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-content:center}
+  .card{display:flex;align-items:center;gap:14px;padding:16px;border-radius:18px;
+        background:var(--card);border:1px solid var(--stroke);cursor:pointer;
+        transition:background .15s,border-color .15s,transform .08s}
+  .card:hover{background:#1b2130;border-color:#2e3648}
+  .card:active{transform:scale(.995)}
+  .card .t{font-size:17px;font-weight:700}
+  .card .s{font-size:12.5px;color:var(--sub);margin-top:3px}
+  .card .arrow{margin-left:auto;color:#3e4657;font-size:22px}
+  .badge{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+
+  /* ---------- 子页面 ---------- */
+  .page{height:100%;overflow:auto;padding:18px 30px 40px}
+  .page .inner{max-width:860px;margin:0 auto}
+  .head{display:flex;align-items:center;gap:14px;margin:4px 0 16px}
+  .back{color:var(--sub);cursor:pointer;font-size:15px;padding:6px 10px 6px 0}
+  .back:hover{color:#fff}
+  .head h2{margin:0;font-size:19px}
+
+  .box{background:var(--card);border:1px solid var(--stroke);border-radius:16px;padding:16px 18px;margin-bottom:12px}
+  .box h3{margin:0 0 8px;font-size:15px}
+  .box p{margin:0;color:var(--sub);font-size:13.5px;line-height:1.75;white-space:pre-wrap}
+  .price{background:#1b1a12;border:1px solid #33ffb020;border-radius:18px;padding:20px 22px;margin-bottom:12px}
+  .price .num{font-size:46px;font-weight:800;color:var(--gold);line-height:1}
+  .price .unit{font-size:14px;color:#b98b3a;margin-left:6px}
+  .price .note{color:#8c7a55;font-size:12.5px;margin-top:8px}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .kpi{background:var(--card);border:1px solid var(--stroke);border-radius:16px;padding:16px 18px}
+  .kpi .k{color:var(--sub);font-size:12.5px}
+  .kpi .v{font-size:24px;font-weight:700;margin-top:2px}
+
+  .packs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0 4px}
+  .pack{background:#1c2230;border:1px solid #2a3244;border-radius:16px;padding:16px;text-align:center;cursor:pointer}
+  .pack:hover{border-color:#3a4761}
+  .pack .p{color:var(--gold);font-size:19px;font-weight:800}
+  .pack .m{color:var(--sub);font-size:12.5px;margin-top:4px}
+
+  .btn{display:inline-block;border:0;border-radius:14px;padding:14px 18px;font-size:15px;font-weight:700;
+       cursor:pointer;text-align:center}
+  .btn.green{background:var(--green);color:#06140c;width:100%}
+  .btn.ghost{background:#1c2230;color:var(--sub);border:1px solid #2a3244}
+  .btn.red{background:#1c2230;color:var(--red);border:1px solid #2a3244;width:100%}
+  .btn.blue{background:var(--blue);color:#06101c}
+  .row{display:flex;gap:10px}
+  .row>*{flex:1}
+
+  input,textarea{width:100%;background:#1c2230;border:1px solid #2a3244;border-radius:12px;
+                 color:#fff;padding:13px 14px;font-size:14px;outline:none;font-family:inherit}
+  input:focus,textarea:focus{border-color:#3a4761}
+  textarea{min-height:110px;resize:vertical}
+
+  canvas#track{width:100%;height:300px;background:#10141d;border-radius:18px;display:block;cursor:crosshair}
+
+  /* ---------- 弹窗 ---------- */
+  .mask{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:50}
+  .dlg{background:#20242e;border-radius:16px;padding:22px 24px;width:min(420px,86vw);box-shadow:0 20px 60px rgba(0,0,0,.5)}
+  .dlg h3{margin:0 0 10px;font-size:17px}
+  .dlg p{margin:0 0 18px;color:#cfd6e4;font-size:14px;white-space:pre-wrap;line-height:1.7}
+  .dlg .acts{display:flex;justify-content:flex-end;gap:8px}
+  .dlg .acts button{border:0;background:transparent;color:var(--cyan);font-size:15px;padding:8px 12px;cursor:pointer;border-radius:8px}
+  .dlg .acts button:hover{background:#2a3040}
+
+  /* ---------- 支付弹窗 ---------- */
+  .dlg.pay{width:min(470px,92vw)}
+  .dlg.pay h3{font-size:16px}
+  .dlg .amt{color:var(--gold);font-size:20px}
+  .tabs{display:flex;gap:8px;margin:2px 0 14px}
+  .tab{flex:1;text-align:center;padding:10px;border-radius:12px;background:#1c2230;
+       border:1px solid #2a3244;cursor:pointer;color:var(--sub);font-size:14px}
+  .tab.on{background:#2a3244;color:#fff;border-color:#3a4761}
+  .qrbox{background:#fff;border-radius:14px;padding:10px;display:flex;justify-content:center}
+  .qrbox img{max-height:min(46vh,400px);max-width:100%;object-fit:contain;border-radius:8px}
+  .dlg .tip{color:var(--sub);font-size:13px;margin:12px 0 0;text-align:center;line-height:1.6}
+  .dlg.pay .acts{justify-content:space-between;margin-top:14px}
+
+  .toast{position:fixed;left:50%;bottom:34px;transform:translateX(-50%);
+         background:#e9eefb;color:#111;border-radius:999px;padding:10px 18px;font-size:13.5px;
+         box-shadow:0 8px 30px rgba(0,0,0,.35);opacity:0;transition:opacity .2s;z-index:60}
+  .toast.show{opacity:1}
+
+  .vbtn{border:1px solid #2e3648;background:#1c2230;color:#8c97ac;font-size:12.5px;padding:5px 10px;border-radius:10px;cursor:pointer}
+  .vbtn.on{background:#26406b;border-color:#4d6bfe;color:#fff}
+  .vbtn:hover{background:#26303f}
+  /* ---------- 排行榜 ---------- */
+  .brow{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid #1e2433;font-size:14px}
+  .brow:last-child{border-bottom:0}
+  .brow .rk{width:36px;text-align:center;font-weight:700;color:#ffb020}
+  .brow .nm{flex:1;color:#fff}
+  .brow .tm{color:#5c667a;font-size:12px}
+  .brow .am{color:#35d07f;font-weight:700;min-width:64px;text-align:right}
+
+  /* ---------- 步频调节 ---------- */
+  .cade{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:14px;
+        background:#151a24;border:1px solid var(--stroke);border-radius:14px;padding:10px 12px;width:100%}
+  .cade .lab{color:var(--sub);font-size:13px;margin-right:2px}
+  .cade b{font-size:17px;min-width:42px;text-align:center;display:inline-block}
+  .cade .unit{color:var(--sub);font-size:12px}
+  .cbtn{width:30px;height:30px;border-radius:50%;border:1px solid #2e3648;background:#1c2230;
+        color:#fff;font-size:16px;line-height:1;cursor:pointer;padding:0}
+  .cbtn:hover{background:#26303f}
+  .cbtn:active{transform:scale(.96)}
+  .cade .hint{margin-left:auto;color:#5c667a;font-size:12px;white-space:nowrap}
+
+  @media (max-width: 900px){
+    .home{display:block;overflow:auto;padding:14px 16px 28px}
+    .brand{display:block;padding-top:4px}
+    .brand canvas{display:block;width:100%;height:170px;flex:none}
+    .title{font-size:32px;margin:10px 0 2px}
+    .cards{margin-top:16px;grid-template-columns:1fr}
+    .runbtn{margin-top:16px}
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast" class="toast"></div>
+
+<script>
+/* ================= 状态 ================= */
+const PRICE = 0.5, FREE = 20;
+const S = {
+  bal: FREE, total: 0, mail: "", pay: [], cadence: 180, steps: 0, runM: 0, sat: false, nick: "", anon: true, varAmp: 0, varFactor: 1, varSeed: 0, jitter: 0, jumpSeed: 0, pos: { lat: 39.9087, lng: 116.3975 },
+  running: false, dist: 0, view: "home"
+};
+try {
+  const raw = localStorage.getItem("dafeiyu");
+  if (raw) Object.assign(S, JSON.parse(raw));
+} catch (e) {}
+S.running = false;
+
+function save() {
+  try { localStorage.setItem("dafeiyu", JSON.stringify({ bal: S.bal, total: S.total, mail: S.mail, cadence: S.cadence, sat: S.sat, nick: S.nick, anon: S.anon, varAmp: S.varAmp, jitter: S.jitter })); } catch (e) {}
+}
+const $ = (s) => document.querySelector(s);
+const fmt = (n, d = 2) => Number(n).toFixed(d);
+const app = $("#app");
+
+function toast(msg) {
+  const t = $("#toast");
+  t.textContent = msg; t.classList.add("show");
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 1800);
+}
+
+/* ================= 小鲸鱼图标 ================= */
+function whaleSVG(color) {
+  const light = shade(color, 0.45), dark = shade(color, -0.28);
+  return `<svg width="30" height="24" viewBox="0 0 30 24" xmlns="http://www.w3.org/2000/svg">
+    <rect x="12" y="1" width="2" height="2.2" fill="${light}"/>
+    <rect x="16" y="2" width="1.6" height="1.8" fill="${light}"/>
+    <rect x="0" y="8" width="4.5" height="3.4" fill="${dark}"/>
+    <rect x="2.4" y="11" width="4" height="3.4" fill="${dark}"/>
+    <ellipse cx="14" cy="12" rx="11.5" ry="7.2" fill="${color}"/>
+    <ellipse cx="15" cy="14.6" rx="9" ry="4.4" fill="${light}"/>
+    <rect x="18" y="8.6" width="2.2" height="3.4" fill="#0c142c"/>
+    <rect x="18.4" y="9" width="1" height="1.3" fill="#fff"/>
+    <rect x="20.6" y="13.2" width="1.6" height=".9" fill="#0c142c"/>
+  </svg>`;
+}
+function shade(hex, k) {
+  const n = parseInt(hex.slice(1), 16);
+  let r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+  if (k >= 0) { r += (255 - r) * k; g += (255 - g) * k; b += (255 - b) * k; }
+  else { r *= (1 + k); g *= (1 + k); b *= (1 + k); }
+  const h = (v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, "0");
+  return "#" + h(r) + h(g) + h(b);
+}
+
+/* ================= 首页 ================= */
+const CARDS = [
+  { k: "charge",   c: "#ffb020", t: "赞赏支持", s: "完全免费 · 赞赏随意" },
+  { k: "track",    c: "#35d07f", t: "轨迹模式", s: "预设路线，自动沿着跑" },
+  { k: "tutorial", c: "#a78bfa", t: "使用教程", s: "操作步骤都在这里" },
+  { k: "nfc",      c: "#22d3ee", t: "NFC 模拟", s: "读卡 / 模拟刷卡" },
+  { k: "feedback", c: "#60a5fa", t: "意见反馈", s: "反馈邮箱 3200962478@qq.com" }
+];
+
+function renderHome() {
+  S.view = "home";
+  const cards = CARDS.map(c => `
+    <div class="card" data-go="${c.k}">
+      <div class="badge" style="background:${hexa(c.c, .12)};border:1px solid ${hexa(c.c, .55)}">${whaleSVG(c.c)}</div>
+      <div>
+        <div class="t">${c.t}</div>
+        <div class="s">${c.s}</div>
+      </div>
+      <div class="arrow">›</div>
+    </div>`).join("");
+
+  app.innerHTML = `
+    <div class="home">
+      <div class="brand">
+        <canvas id="whale"></canvas>
+        <div class="title">大肥鱼快跑</div>
+        <div class="status">累计里程 <b id="km">${fmt(S.total)}</b> km · 配速 <b id="pace"></b></div>
+        <div class="cade">
+          <span class="lab">步频</span>
+          <button class="cbtn" id="cminus">−</button>
+          <b id="cval">${S.cadence}</b>
+          <span class="unit">步/分</span>
+          <button class="cbtn" id="cplus">+</button>
+          <span class="hint" id="chint"></span>
+        </div>
+        <div class="cade" style="margin-top:8px">
+          <span class="lab">配速变化</span>
+          <button class="vbtn ${S.varAmp === 0 ? "on" : ""}" data-v="0">固定</button>
+          <button class="vbtn ${S.varAmp === 0.03 ? "on" : ""}" data-v="0.03">±3%</button>
+          <button class="vbtn ${S.varAmp === 0.05 ? "on" : ""}" data-v="0.05">±5%</button>
+          <button class="vbtn ${S.varAmp === 0.1 ? "on" : ""}" data-v="0.1">±10%</button>
+          <span class="hint" id="varhint"></span>
+        </div>
+        <button class="runbtn ${S.running ? "stop" : ""}" id="run">${S.running ? "停止跑步" : "开始跑步"}</button>
+        <div class="foot">完全免费 · 赞赏随意 · v1.0.8</div>
+      </div>
+      <div class="cards">${cards}</div>
+    </div>`;
+
+  app.querySelectorAll("[data-go]").forEach(el => el.onclick = () => go(el.dataset.go));
+  $("#run").onclick = () => S.running ? stopRun() : startRun();
+  $("#cminus").onclick = () => setCadence(S.cadence - 5);
+  $("#cplus").onclick = () => setCadence(S.cadence + 5);
+  app.querySelectorAll(".vbtn").forEach(function (b) {
+    b.onclick = function () {
+      S.varAmp = parseFloat(b.dataset.v) || 0;
+      S.varFactor = 1;
+      save();
+      app.querySelectorAll(".vbtn").forEach(function (x) { x.classList.remove("on"); });
+      b.classList.add("on");
+      updateCadenceHint();
+    };
+  });
+  const paceset = $("#pace"); if (paceset) paceset.textContent = paceText(S.cadence);
+  updateCadenceHint();
+  startWhale($("#whale"));
+}
+function speedKmh() { return S.cadence * 0.9 / 60 * 3.6; }
+function paceText(spm) {
+  const mps = spm * 0.9 / 60;
+  if (mps <= 0) return "--";
+  const sec = 1000 / mps;
+  let m = Math.floor(sec / 60), s = Math.round(sec % 60);
+  if (s === 60) { m += 1; s = 0; }
+  return m + "′" + String(s).padStart(2, "0") + "″";
+}
+function setCadence(v) {
+  S.cadence = Math.max(120, Math.min(240, v));
+  save();
+  const b = $("#cval"); if (b) b.textContent = S.cadence;
+  updateCadenceHint();
+}
+function updateCadenceHint() {
+  const h = $("#chint"); if (!h) return;
+  const pct = paceText(S.cadence);
+  h.textContent = S.steps > 0 ? ("已跑 " + Math.floor(S.steps) + " 步 · 配速 " + pct + "/km") : ("配速 " + pct + "/km");
+}
+
+function hexa(hex, a) {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+}
+
+/* ================= 顶部返回 ================= */
+function pageHead(title) {
+  return `<div class="head"><span class="back" id="back">‹ 返回</span><h2>${title}</h2></div>`;
+}
+function go(k) {
+  S.view = k;
+  if (k === "charge") renderCharge();
+  else if (k === "track") renderTrack();
+  else if (k === "tutorial") renderTutorial();
+  else if (k === "nfc") renderNfc();
+  else if (k === "feedback") renderFeedback();
+  else if (k === "board") renderBoard();
+  else renderHome();
+  const b = $("#back"); if (b) b.onclick = () => { stopWhale(); renderHome(); };
+}
+
+/* ================= 赞赏 ================= */
+function renderCharge() {
+  const total = (S.pay || []).reduce(function (a, p) { return a + (p.y || 0); }, 0);
+  const recent = (S.pay || []).slice(0, 6).map(function (p) {
+    const d = new Date(p.t), pad = function (n) { return String(n).padStart(2, "0"); };
+    return pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + " " + pad(d.getHours()) + ":" + pad(d.getMinutes()) + "   " + p.ch + " ￥" + p.y;
+  }).join("\n");
+
+  app.innerHTML = `<div class="page"><div class="inner">
+    ${pageHead("赞赏支持")}
+    <div class="price" style="background:#141b2c;border-color:#2b3a5c">
+      <div style="font-size:26px;font-weight:800;color:#8aa4ff">完全免费 · 赞赏随意</div>
+      <div class="note" style="color:#8fa2c9;margin-top:10px;font-size:13px">所有功能免费使用，不再按里程收费，也不会因为没充值限制功能。
+觉得好用，可以请作者喝杯咖啡；不赞赏同样能一直用。</div>
+    </div>
+    <div class="cols" style="margin-bottom:12px">
+      <div class="kpi"><div class="k">累计跑步</div><div class="v">${fmt(S.total)} km</div></div>
+      <div class="kpi"><div class="k">累计赞赏</div><div class="v">￥${fmt(total, 0)}</div></div>
+    </div>
+    <div style="font-weight:700;margin:4px 0 2px">赞赏金额</div>
+    <div class="packs" style="grid-template-columns:repeat(4,1fr)">
+      <div class="pack" data-y="1"><div class="p">￥1</div><div class="m">意思一下</div></div>
+      <div class="pack" data-y="5"><div class="p">￥5</div><div class="m">一杯咖啡</div></div>
+      <div class="pack" data-y="20"><div class="p">￥20</div><div class="m">一顿饭</div></div>
+      <div class="pack" id="customamt"><div class="p">自定义</div><div class="m">输入金额</div></div>
+    </div>
+    <div class="box" style="margin-top:14px;cursor:pointer" id="boardentry"><h3>赞赏排行榜 ›</h3><p>看看谁在支持这个软件；可以设置昵称、隐藏真实账户。</p></div>
+    ${recent ? `<div class="box"><h3>最近赞赏</h3><p>${recent}</p></div>` : ""}
+  </div></div>`;
+
+  app.querySelectorAll(".pack").forEach(function (el) {
+    el.onclick = function () { buy(Number(el.dataset.y)); };
+  });
+  $("#customamt").onclick = function () { promptAmount(); };
+  $("#boardentry").onclick = function () { go("board"); };
+  $("#back").onclick = function () { renderHome(); };
+}
+
+function renderBoard() {
+  const list = (S.pay || []).slice().sort(function (a, b) { return (b.y || 0) - (a.y || 0); });
+  const nm = S.anon ? "匿名支持者" : ((S.nick && S.nick.length) ? S.nick : "匿名支持者");
+  const rows = list.length ? list.map(function (p, i) {
+    const d = new Date(p.t), pad = function (n) { return String(n).padStart(2, "0"); };
+    const medal = i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : String(i + 1);
+    return '<div class="brow"><span class="rk">' + medal + '</span><span class="nm">' + nm + '</span>' +
+      '<span class="tm">' + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + " " + pad(d.getHours()) + ":" + pad(d.getMinutes()) + '</span>' +
+      '<span class="am">￥' + p.y + '</span></div>';
+  }).join("") : '<div style="color:#8c97ac;font-size:13px;padding:18px 0">还没有人赞赏，你可以是第一个。</div>';
+
+  app.innerHTML = `<div class="page"><div class="inner">
+    ${pageHead("赞赏排行榜")}
+    <div class="box">
+      <h3>我的显示方式</h3>
+      <input id="nick" placeholder="昵称（留空显示匿名）" value="${S.nick || ""}">
+      <label style="display:flex;align-items:center;gap:8px;margin-top:12px;color:#8c97ac;font-size:13px">
+        <input type="checkbox" id="anon" style="width:auto" ${S.anon ? "checked" : ""}> 隐藏真实账户（显示为「匿名支持者」）
+      </label>
+      <button class="btn green" id="saveprof" style="width:100%;margin-top:14px">保存</button>
+    </div>
+    <div class="box">
+      <h3>排行榜（本机）</h3>
+      ${rows}
+    </div>
+    <div class="box"><h3>说明</h3><p>· 排行榜统计的是本机赞赏记录（没有服务器，无法跨设备汇总）；
+· 勾选「隐藏真实账户」后，榜上只显示昵称或「匿名支持者」；
+· 赞赏完全自愿，不影响任何功能。</p></div>
+  </div></div>`;
+
+  $("#saveprof").onclick = function () {
+    S.nick = $("#nick").value.trim();
+    S.anon = $("#anon").checked;
+    save();
+    toast("已保存");
+    renderBoard();
+  };
+  $("#back").onclick = function () { go("charge"); };
+}
+
+function promptAmount() {
+  const mask = document.createElement("div");
+  mask.className = "mask";
+  mask.innerHTML = `<div class="dlg"><h3>自定义赞赏金额</h3>` +
+    `<input id="amtin" type="number" min="0.01" step="0.01" placeholder="输入金额（元）" style="margin-bottom:16px">` +
+    `<div class="acts"><button id="amc">取消</button><button id="amok" style="color:#35d07f">确定</button></div></div>`;
+  document.body.appendChild(mask);
+  const inp = mask.querySelector("#amtin");
+  setTimeout(function () { inp.focus(); }, 50);
+  mask.querySelector("#amc").onclick = function () { mask.remove(); };
+  mask.querySelector("#amok").onclick = function () {
+    const v = parseFloat(inp.value);
+    if (!v || v <= 0) return toast("请输入正确金额");
+    mask.remove();
+    buy(Math.round(v * 100) / 100);
+  };
+  inp.onkeydown = function (e) { if (e.key === "Enter") mask.querySelector("#amok").click(); };
+}
+
+function buy(yuan) {
+  const mask = document.createElement("div");
+  mask.className = "mask";
+  mask.innerHTML = `
+    <div class="dlg pay">
+      <h3>赞赏作者 <span class="amt">￥${yuan}</span></h3>
+      <div class="tabs">
+        <div class="tab on" data-ch="wx">微信</div>
+        <div class="tab" data-ch="ali">支付宝</div>
+      </div>
+      <div id="paybody"></div>
+      <div class="acts">
+        <button id="paycancel">取消</button>
+        <button id="paydone" style="color:#35d07f">我已完成赞赏</button>
+      </div>
+    </div>`;
+  document.body.appendChild(mask);
+
+  let channel = "微信";
+  const body = mask.querySelector("#paybody");
+
+  function show(ch) {
+    const src = ch === "wx" ? "qr-wechat.jpg" : "qr-alipay.jpg";
+    const tip = ch === "wx" ? ("打开微信「扫一扫」，赞赏 ￥" + yuan + " 后点下方按钮")
+                            : ("打开支付宝「扫一扫」，赞赏 ￥" + yuan + " 后点下方按钮");
+    body.innerHTML = `<div class="qrbox"><img src="${src}" alt="收款码"></div><p class="tip">${tip}</p>`;
+  }
+
+  mask.querySelectorAll(".tab").forEach(function (t) {
+    t.onclick = function () {
+      mask.querySelectorAll(".tab").forEach(function (x) { x.classList.remove("on"); });
+      t.classList.add("on");
+      channel = t.dataset.ch === "wx" ? "微信" : "支付宝";
+      show(t.dataset.ch);
+    };
+  });
+
+  show("wx");
+
+  mask.querySelector("#paycancel").onclick = function () { mask.remove(); };
+  mask.querySelector("#paydone").onclick = function () {
+    mask.remove();
+    S.pay = S.pay || [];
+    S.pay.unshift({ t: Date.now(), y: yuan, ch: channel });
+    S.pay = S.pay.slice(0, 50);
+    save();
+    toast("谢谢支持！");
+    renderCharge();
+  };
+}
+
+/* ================= 轨迹模式 ================= */
+let trackPts = [], trackTimer = null, trackProg = 0;
+/* ================= 地图（高德瓦片 + Leaflet） ================= */
+let mapPts = [], mapCtx = null, leafletLoading = false;
+
+function ensureLeaflet(ok, fail) {
+  if (window.L) { ok(); return; }
+  if (leafletLoading) return;
+  leafletLoading = true;
+  const css = document.createElement("link");
+  css.rel = "stylesheet"; css.href = "vendor/leaflet.css";
+  document.head.appendChild(css);
+  const s = document.createElement("script");
+  s.src = "vendor/leaflet.js";
+  s.onload = function () { leafletLoading = false; if (window.L) ok(); else fail && fail(); };
+  s.onerror = function () { leafletLoading = false; fail && fail(); };
+  document.head.appendChild(s);
+}
+
+function hav(a, b) {
+  const R = 6371000, rad = Math.PI / 180;
+  const dLat = (b.lat - a.lat) * rad, dLng = (b.lng - a.lng) * rad;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+function pathLength(pts) {
+  let d = 0;
+  for (let i = 1; i < pts.length; i++) d += hav(pts[i - 1], pts[i]);
+  return d;
+}
+function pointAlong(pts, meters) {
+  let acc = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const seg = hav(pts[i - 1], pts[i]);
+    if (seg <= 0) continue;
+    if (acc + seg >= meters) {
+      const k = (meters - acc) / seg;
+      return { lng: pts[i - 1].lng + (pts[i].lng - pts[i - 1].lng) * k,
+               lat: pts[i - 1].lat + (pts[i].lat - pts[i - 1].lat) * k };
+    }
+    acc += seg;
+  }
+  return pts[pts.length - 1];
+}
+
+function initLeaflet() {
+  const el = $("#map");
+  if (!el || !window.L) return;
+  el.style.display = "block";
+  const cv = $("#track"); if (cv) cv.style.display = "none";
+
+  const map = L.map("map", { zoomControl: true }).setView([S.pos.lat, S.pos.lng], 16);
+  const stdLayer = L.tileLayer("https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}", {
+    subdomains: ["1", "2", "3", "4"], maxZoom: 18, minZoom: 3, attribution: "© 高德地图"
+  });
+  const satLayer = L.tileLayer("https://webst0{s}.is.autonavi.com/appmaptile?style=6&x={x}&y={y}&z={z}", {
+    subdomains: ["1", "2", "3", "4"], maxZoom: 18, minZoom: 3, attribution: "© 高德地图 · 卫星"
+  });
+
+  const poly = L.polyline([], { color: "#35d07f", weight: 6 }).addTo(map);
+  const pos = L.circleMarker([S.pos.lat, S.pos.lng], {
+    radius: 8, color: "#ffffff", weight: 2, fillColor: "#4d6bfe", fillOpacity: 1
+  }).addTo(map);
+
+  mapCtx = { map: map, poly: poly, pos: pos, std: stdLayer, sat: satLayer };
+  (S.sat ? satLayer : stdLayer).addTo(map);
+  setTimeout(function () { map.invalidateSize(); map.setView([S.pos.lat, S.pos.lng], 16); }, 120);
+
+  const SatCtl = L.Control.extend({
+    options: { position: "topright" },
+    onAdd: function () {
+      const box = L.DomUtil.create("div", "leaflet-bar");
+      const a = L.DomUtil.create("a", "", box);
+      a.href = "#";
+      a.title = "切换 卫星/标准";
+      a.textContent = "卫";
+      a.style.cssText = "width:32px;height:32px;line-height:32px;text-align:center;font-size:14px;font-weight:700;color:#333;text-decoration:none";
+      L.DomEvent.on(a, "click", function (ev) { L.DomEvent.stop(ev); toggleSat(); });
+      return box;
+    }
+  });
+  map.addControl(new SatCtl());
+
+  mapPts.forEach(function (p) {
+    L.circleMarker([p.lat, p.lng], { radius: 6, color: "#0b0f16", weight: 2, fillColor: "#35d07f", fillOpacity: 1 }).addTo(map);
+  });
+  poly.setLatLngs(mapPts.map(function (p) { return [p.lat, p.lng]; }));
+
+  map.on("dragstart", function () { mapCtx.userMoved = true; });
+  map.on("zoomstart", function () { mapCtx.userMoved = true; });
+  map.on("click", function (e) {
+    const p = { lat: e.latlng.lat, lng: e.latlng.lng };
+    mapPts.push(p);
+    L.circleMarker([p.lat, p.lng], { radius: 6, color: "#0b0f16", weight: 2, fillColor: "#35d07f", fillOpacity: 1 }).addTo(map);
+    poly.setLatLngs(mapPts.map(function (x) { return [x.lat, x.lng]; }));
+    updatePosLine();
+  });
+  updatePosLine();
+}
+
+let geoWatch = null;
+function startRealTimeLocation() {
+  if (!navigator.geolocation) { locateMe(); return; }
+  if (geoWatch !== null) return;
+  geoWatch = navigator.geolocation.watchPosition(
+    function (pos) {
+      const lat = pos.coords.latitude, lng = pos.coords.longitude;
+      S.pos = { lat: lat, lng: lng };
+      S.acc = Math.round(pos.coords.accuracy || 0);
+      S.real = true;
+      if (mapCtx) {
+        mapCtx.pos.setLatLng([lat, lng]);
+        if (!mapCtx.userMoved) mapCtx.map.setView([lat, lng], 16);
+      }
+      updatePosLine();
+    },
+    function () { S.real = false; locateMe(); },
+    { enableHighAccuracy: true, maximumAge: 3000, timeout: 20000 }
+  );
+}
+
+let locating = false;
+function locateMe(cb) {
+  if (locating) return;
+  locating = true;
+  const done = function (lat, lng, city) {
+    locating = false;
+    S.pos = { lat: lat, lng: lng };
+    S.city = city || "";
+    if (mapCtx) {
+      mapCtx.pos.setLatLng([lat, lng]);
+      if (mapPts.length === 0) { mapCtx.map.setView([lat, lng], 16); mapCtx.map.invalidateSize(); }
+    }
+    updatePosLine();
+    if (cb) cb();
+  };
+  const fail = function () { locating = false; };
+  fetch("https://ipwho.is/", { cache: "no-store" })
+    .then(function (r) { return r.json(); })
+    .then(function (j) {
+      if (j && j.success !== false && typeof j.latitude === "number") done(j.latitude, j.longitude, j.city);
+      else throw new Error("bad");
+    })
+    .catch(function () {
+      fetch("https://ipapi.co/json/", { cache: "no-store" })
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          if (j && typeof j.latitude === "number") done(j.latitude, j.longitude, j.city);
+          else fail();
+        })
+        .catch(fail);
+    });
+}
+
+function addDemoRoute() {
+  if (!mapCtx) return;
+  const c0 = mapCtx.map.getCenter();
+  const dl = 0.0012, dn = 0.0009;
+  mapPts = [
+    { lat: c0.lat - dn, lng: c0.lng - dl },
+    { lat: c0.lat - dn, lng: c0.lng + dl },
+    { lat: c0.lat + dn, lng: c0.lng + dl },
+    { lat: c0.lat + dn, lng: c0.lng - dl }
+  ];
+  mapCtx.map.eachLayer(function (l) {
+    if (l !== mapCtx.poly && l !== mapCtx.pos && l.setLatLng) mapCtx.map.removeLayer(l);
+  });
+  mapPts.forEach(function (p) {
+    L.circleMarker([p.lat, p.lng], { radius: 6, color: "#0b0f16", weight: 2, fillColor: "#35d07f", fillOpacity: 1 }).addTo(mapCtx.map);
+  });
+  mapCtx.poly.setLatLngs(mapPts.map(function (p) { return [p.lat, p.lng]; }));
+  mapCtx.map.fitBounds(mapCtx.poly.getBounds(), { padding: [30, 30] });
+  updatePosLine();
+}
+
+function applyLayer() {
+  if (!mapCtx) return;
+  if (S.sat) { mapCtx.map.removeLayer(mapCtx.std); mapCtx.sat.addTo(mapCtx.map); }
+  else { mapCtx.map.removeLayer(mapCtx.sat); mapCtx.std.addTo(mapCtx.map); }
+  save();
+}
+function toggleSat() {
+  S.sat = !S.sat;
+  applyLayer();
+  toast(S.sat ? "卫星图" : "标准图");
+}
+
+function rotatePoint(p, c, rad) {
+  if (!rad) return p;
+  const s = Math.sin(rad), co = Math.cos(rad);
+  const dx = p.lng - c.lng, dy = p.lat - c.lat;
+  return { lat: c.lat + dy * co - dx * s, lng: c.lng + dx * co + dy * s };
+}
+
+function updateMapPosition() {
+  if (!mapCtx || mapPts.length < 2) return;
+  const total = pathLength(mapPts);
+  if (total <= 0) return;
+  const traveled = (S.runM || 0);
+  const laps = Math.floor(traveled / total);
+  let p = pointAlong(mapPts, traveled % total);
+
+  if (S.jitter > 0) {
+    const c = { lat: 0, lng: 0 };
+    for (let i = 0; i < mapPts.length; i++) { c.lat += mapPts[i].lat; c.lng += mapPts[i].lng; }
+    c.lat /= mapPts.length; c.lng /= mapPts.length;
+    p = rotatePoint(p, c, laps * S.jitter * 0.00022);
+
+    const j = S.jitter;
+    const dLat = (Math.sin(traveled / 23.7 + (S.jumpSeed || 0)) * j) / 111320;
+    const dLng = (Math.cos(traveled / 31.3 + (S.jumpSeed || 0)) * j) / 111320;
+    p = { lat: p.lat + dLat, lng: p.lng + dLng };
+  }
+
+  mapCtx.pos.setLatLng([p.lat, p.lng]);
+  S.pos = p;
+}
+function updatePosLine() {
+  const el = $("#posline"); if (!el) return;
+  const p = S.pos || { lat: 39.9087, lng: 116.3975 };
+  const len = mapPts.length >= 2 ? pathLength(mapPts) : 0;
+  const dist = (S.runM || 0);
+  const head = S.real ? ("实时定位" + (S.acc ? "（±" + S.acc + " 米）" : "") + "　·　") : (S.city ? ("当前位置 <b style='color:#fff'>" + S.city + "</b>　·　") : ("当前坐标 "));
+  el.innerHTML = head + "<b style='color:#fff'>" + p.lat.toFixed(6) + ", " + p.lng.toFixed(6) + "</b>" +
+    (len > 0 ? "　·　已跑 " + (dist / 1000).toFixed(2) + " km / 全程 " + (len / 1000).toFixed(2) + " km"
+             : "　·　在地图上点几下选出路线");
+}
+
+/* ================= 轨迹模式 ================= */
+function renderTrack() {
+  app.innerHTML = `<div class="page"><div class="inner">
+    ${pageHead("轨迹模式")}
+    <div id="mapnotice"></div>
+    <p style="color:#8c97ac;font-size:13px;margin:0 0 10px">在高德地图上点几下选出路线；开跑后小蓝点会沿路线实时移动。</p>
+    <canvas id="track" style="display:none"></canvas>
+    <div id="map" style="display:block;width:100%;height:360px;border-radius:18px;overflow:hidden;background:#10141d"></div>
+    <div id="posline" style="color:#8c97ac;font-size:13px;margin-top:10px;min-height:22px"></div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn ghost" id="loc">定位</button>
+      <button class="btn ghost" id="clr">清除</button>
+      <button class="btn ghost" id="demo">示例路线</button>
+      <button class="btn green" id="go" style="width:auto">开始跑步</button>
+    </div>
+    <div class="cade" style="margin-top:10px">
+      <span class="lab">轨迹变换</span>
+      <button class="vbtn ${S.jitter === 0 ? "on" : ""}" data-j="0">关闭</button>
+      <button class="vbtn ${S.jitter === 3 ? "on" : ""}" data-j="3">轻微</button>
+      <button class="vbtn ${S.jitter === 10 ? "on" : ""}" data-j="10">明显</button>
+      <span class="hint" id="jhint"></span>
+    </div>
+    <div class="box" style="margin-top:12px"><h3>说明</h3><p>· 至少两个路点才能形成路线；
+· 开跑后沿路线循环推进，速度由首页「步频」决定；
+· 当前坐标会实时跟着路线走（软件内的模拟位置）。</p></div>
+  </div></div>`;
+
+  mapCtx = null;
+  $("#back").onclick = function () { renderHome(); };
+  $("#clr").onclick = function () {
+    trackPts = []; mapPts = []; trackProg = 0;
+    if (mapCtx) {
+      mapCtx.poly.setLatLngs([]);
+      mapCtx.map.eachLayer(function (l) {
+        if (l !== mapCtx.poly && l !== mapCtx.pos && l.setLatLng) mapCtx.map.removeLayer(l);
+      });
+    }
+    updatePosLine(); toast("已清除");
+  };
+  app.querySelectorAll(".vbtn[data-j]").forEach(function (b) {
+    b.onclick = function () {
+      S.jitter = parseFloat(b.dataset.j) || 0;
+      S.jumpSeed = Math.random() * 6.28;
+      save();
+      app.querySelectorAll(".vbtn[data-j]").forEach(function (x) { x.classList.remove("on"); });
+      b.classList.add("on");
+      const jh = $("#jhint");
+      if (jh) jh.textContent = S.jitter > 0 ? ("+" + S.jitter + " 米随机偏移 · 每圈微旋转") : "";
+    };
+  });
+  $("#loc").onclick = function () { toast("正在实时定位…"); if (geoWatch !== null) { navigator.geolocation.clearWatch(geoWatch); geoWatch = null; } startRealTimeLocation(); };
+  $("#demo").onclick = function () { addDemoRoute(); toast("已生成示例路线，点「开始跑步」"); };
+  $("#go").onclick = function () { S.running ? stopRun() : startRun(); };
+
+  ensureLeaflet(function () { initLeaflet(); startRealTimeLocation(); }, function () {
+    $("#mapnotice").innerHTML = '<div class="box" style="border-color:#5a3a3a"><h3>地图没加载出来</h3><p>需要联网加载地图，已切回简易轨迹，仍然可以选点。</p></div>';
+    $("#map").style.display = "none";
+    $("#track").style.display = "block";
+    bindCanvasTrack();
+  });
+  updatePosLine();
+}
+
+function bindCanvasTrack() {
+  const cv = $("#track");
+  if (!cv) return;
+  const dpr = window.devicePixelRatio || 1;
+  const fit = function () {
+    const r = cv.getBoundingClientRect();
+    cv.width = r.width * dpr; cv.height = r.height * dpr;
+    drawTrack();
+  };
+  window.addEventListener("resize", fit);
+  cv.onclick = function (e) {
+    const r = cv.getBoundingClientRect();
+    trackPts.push({ x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height });
+    drawTrack();
+  };
+  setTimeout(fit, 30);
+  drawTrack();
+}
+
+/* ================= 教程 / NFC / 反馈 ================= */
+function renderTutorial() {
+  app.innerHTML = `<div class="page"><div class="inner">
+    ${pageHead("使用教程")}
+    <div class="box"><h3>1. 直接开始</h3><p>打开就能用，不需要注册或绑定，里程只记录在本机。</p></div>
+    <div class="box"><h3>2. 赞赏支持（可选）</h3><p>软件完全免费，不再按里程收费。觉得好用可以去「赞赏支持」随缘赞赏，金额自由；不赞赏也不影响任何功能。</p></div>
+    <div class="box"><h3>3. 轨迹与地图</h3><p>「轨迹模式」里打开的就是高德地图：默认显示你当前所在城市（按 IP 定位，点「定位」可重新定位），
+右上角「卫」可以在卫星图和标准图之间切换，在地图上点几下就能选出路线。</p></div>
+    <div class="box"><h3>4. 开始跑步</h3><p>点首页底部「开始跑步」，或者在「轨迹模式」里先画好路线再跑。
+跑步前可以在首页调「步频」（120～240 步/分），步频越高跑得越快：
+速度 = 步频 × 0.9 米/步，180 步/分大约是 9.7 km/h。</p></div>
+    <div class="box"><h3>5. 常见问题</h3><p>· 里程不扣减：只有开始跑步后才会计费；
+· 需要帮助：发邮件到 3200962478@qq.com。</p></div>
+  </div></div>`;
+  $("#back").onclick = () => renderHome();
+}
+
+function renderNfc() {
+  app.innerHTML = `<div class="page"><div class="inner">
+    ${pageHead("NFC 模拟")}
+    <div class="box"><h3>NFC 模拟</h3><p>把校园跑需要的 NFC 标签内容读出来，或者模拟一张卡。
+电脑上没有 NFC 硬件，这里以演示模式返回数据。</p></div>
+    <div class="box" style="text-align:center;padding:26px">
+      <div id="nfcres" style="color:#8c97ac;font-size:14px">等待读卡…</div>
+    </div>
+    <button class="btn green" id="read" style="width:100%">开始读卡</button>
+  </div></div>`;
+  $("#read").onclick = () => {
+    $("#nfcres").textContent = "正在读取…";
+    setTimeout(() => {
+      const hex = () => Math.floor(Math.random() * 256).toString(16).toUpperCase().padStart(2, "0");
+      $("#nfcres").innerHTML = `<div style="color:#fff;font-size:15px">标签 UID</div>
+        <div style="font-size:19px;letter-spacing:.06em;margin:6px 0 14px">04:${hex()}:${hex()}:${hex()}:${hex()}:${hex()}:${hex()}</div>
+        <div style="color:#8c97ac;font-size:13px">类型：MIFARE Classic 1K（演示）</div>`;
+    }, 1200);
+  };
+  $("#back").onclick = () => renderHome();
+}
+
+function renderFeedback() {
+  app.innerHTML = `<div class="page"><div class="inner">
+    ${pageHead("意见反馈")}
+    <div class="box"><h3>反馈邮箱</h3><p>3200962478@qq.com
+
+遇到问题、想提建议，都可以发到这个邮箱。</p></div>
+    <textarea id="fb" placeholder="简单写一下你的问题或建议…"></textarea>
+    <div class="row" style="margin-top:12px">
+      <button class="btn ghost" id="copy">复制邮箱</button>
+      <button class="btn blue" id="send">发送邮件</button>
+    </div>
+  </div></div>`;
+  $("#copy").onclick = () => { copyText("3200962478@qq.com"); toast("已复制 3200962478@qq.com"); };
+  $("#send").onclick = () => {
+    const body = encodeURIComponent($("#fb").value || "");
+    location.href = `mailto:3200962478@qq.com?subject=${encodeURIComponent("大肥鱼快跑 反馈")}&body=${body}`;
+  };
+  $("#back").onclick = () => renderHome();
+}
+function copyText(t) {
+  const ta = document.createElement("textarea");
+  ta.value = t; ta.style.position = "fixed"; ta.style.opacity = "0";
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand("copy"); } catch (e) {}
+  document.body.removeChild(ta);
+}
+
+/* ================= 弹窗 ================= */
+function dialog(title, text, actions) {
+  const mask = document.createElement("div");
+  mask.className = "mask";
+  mask.innerHTML = `<div class="dlg"><h3>${title}</h3><p>${text}</p><div class="acts"></div></div>`;
+  const acts = mask.querySelector(".acts");
+  (actions || [{ t: "知道了" }]).forEach(a => {
+    const b = document.createElement("button");
+    b.textContent = a.t;
+    b.onclick = () => { mask.remove(); if (a.f) a.f(); };
+    acts.appendChild(b);
+  });
+  document.body.appendChild(mask);
+}
+
+/* ================= 跑步 ================= */
+let runTimer = null;
+function startRun() {
+  S.running = true;
+  S.steps = 0;
+  S.runM = 0;
+  runTimer = setInterval(tickRun, 1000);
+  refreshRunUI();
+  toast("开始跑步");
+}
+function stopRun() {
+  S.running = false;
+  clearInterval(runTimer); runTimer = null;
+  refreshRunUI();
+  save();
+}
+function refreshRunUI() {
+  const b = $("#run");
+  if (b) { b.textContent = S.running ? "停止跑步" : "开始跑步"; if (S.running) b.classList.add("stop"); else b.classList.remove("stop"); }
+  const g = $("#go");
+  if (g) { g.textContent = S.running ? "停止跑步" : "开始跑步"; }
+}
+
+function tickRun() {
+  if (!S.running) return;
+  if (S.varAmp > 0) {
+    const now = Date.now();
+    if (!S.varSeed || now - S.varSeed > 6000) {
+      S.varSeed = now;
+      S.varFactor = 1 + (Math.random() * 2 - 1) * S.varAmp;
+    }
+  } else {
+    S.varFactor = 1;
+  }
+  const m = S.cadence * 0.9 / 60 * (S.varFactor || 1);   // 步频 × 步幅 0.9m × 波动系数 = 每秒米数
+  S.total += m / 1000;
+  S.steps += S.cadence / 60;
+  S.runM = (S.runM || 0) + m;
+  trackProg = (S.total / 2) % 1;
+  save();
+  const km = $("#km"); if (km) km.textContent = fmt(S.total);
+  const pc = $("#pace"); if (pc) pc.textContent = paceText(S.cadence);
+  updateCadenceHint();
+  if (S.view === "track") { drawTrack(); updateMapPosition(); updatePosLine(); }
+}
+
+/* ================= 鲸鱼动画 ================= */
+let anim = null, whaleT = 0;
+function startWhale(cv) {
+  if (!cv) return;
+  stopWhale();
+  const ctx = cv.getContext("2d");
+  const dpr = window.devicePixelRatio || 1;
+  const fit = () => {
+    const r = cv.getBoundingClientRect();
+    cv.width = Math.max(1, r.width * dpr);
+    cv.height = Math.max(1, r.height * dpr);
+  };
+  fit();
+  window.addEventListener("resize", fit);
+  anim = setInterval(() => { whaleT += 0.05; drawWhaleFrame(cv, ctx, dpr); }, 40);
+  drawWhaleFrame(cv, ctx, dpr);
+}
+function stopWhale() { if (anim) { clearInterval(anim); anim = null; } }
+function drawWhaleFrame(cv, ctx, dpr) {
+  const w = cv.width / dpr, h = cv.height / dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  const cell = Math.min(h / 38, w / 52);
+  const sw = 40 * cell;
+  const travel = Math.max(0, w - sw - 6 * cell);
+  const ph = (whaleT * 0.38) % 2, k = ph < 1 ? ph : 2 - ph, right = ph < 1;
+  const x = 3 * cell + travel * k;
+  const bob = Math.abs(Math.sin(whaleT * 6.4)) * 1.4 * cell;
+
+  // 跑道虚线
+  ctx.fillStyle = "rgba(255,255,255,.07)";
+  for (let i = 0; i < 8; i++) {
+    const px = ((whaleT * 70 + i * 40) % (w + 50)) - 25;
+    ctx.fillRect(px, h - 1.2 * cell, 10 * cell, 0.45 * cell);
+  }
+  // 影子
+  ctx.fillStyle = "rgba(0,0,0,.35)";
+  ctx.beginPath();
+  ctx.ellipse(x + 22 * cell, h - 1.8 * cell, 12 * cell, 1.1 * cell, 0, 0, 7);
+  ctx.fill();
+
+  ctx.save();
+  ctx.translate(0, -bob);
+  ctx.translate(x, h - 32 * cell);
+  if (!right) { ctx.translate(40 * cell, 0); ctx.scale(-1, 1); }
+  ctx.scale(cell, cell);
+  drawWhaleBody(ctx);
+  ctx.restore();
+}
+function drawWhaleBody(c) {
+  const body = "#4d6bfe", dark = "#2640be", belly = "#d6e1ff";
+  const rect = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(x, y, w, h); };
+  const ell = (x, y, w, h, col) => { c.fillStyle = col; c.beginPath(); c.ellipse(x, y, w, h, 0, 0, 7); c.fill(); };
+
+  // 水花
+  rect(26, 1.6, 1.4, 1.8, "#96afff"); rect(28, 0.2, 1.4, 1.8, "#96afff"); rect(30, 2.2, 1, 1.2, "#96afff");
+  // 尾巴
+  rect(4, 15, 5, 3, dark); rect(1, 12, 4, 3, dark); rect(1, 18, 4, 3, dark);
+  // 身体
+  ell(21.5, 18, 14.5, 8, body);
+  // 肚子
+  ell(22.5, 22, 10.5, 4.2, belly);
+  // 头发
+  rect(25, 7.5, 4, 3.5, dark); rect(26, 5.5, 1.5, 2, dark); rect(28.5, 6.5, 1.5, 2.5, dark);
+  // 眼睛
+  rect(27, 14, 2, 4, "#18263e"); rect(32, 14, 2, 4, "#18263e");
+  rect(27.3, 14.3, 1, 1.3, "#fff"); rect(32.3, 14.3, 1, 1.3, "#fff");
+  // 腮红
+  rect(24, 19, 1.8, 1.4, "#ff92ac"); rect(34.2, 19, 1.8, 1.4, "#ff92ac");
+  // 嘴
+  rect(30, 20.6, 1.6, .8, "#18263e");
+  // 胸鳍
+  rect(22, 20, 3, 3, dark);
+  // 腿
+  rect(14, 25, 3, 3.5, "#3b57e8"); rect(19, 25, 3, 2.4, "#3b57e8");
+}
+
+/* ================= 启动 ================= */
+const startView = (location.hash || '').replace('#', '');
+if (startView === 'pay') { go('charge'); buy(5, 10); }
+else if (startView === 'sat') { go('track'); setTimeout(function () { if (mapCtx) { S.sat = true; applyLayer(); } }, 1800); }
+else if (startView === 'demo') { go('track'); setTimeout(function () { addDemoRoute(); startRun(); }, 1500); }
+else if (startView) go(startView);
+else renderHome();
+window.addEventListener('beforeunload', save);
+if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(function () {}); }
+window.addEventListener('hashchange', function () {
+  const v = (location.hash || '').replace('#', '');
+  if (v) go(v);
+});
+</script>
+</body>
+</html>
