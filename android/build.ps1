@@ -6,8 +6,8 @@ $env:JAVA_HOME = 'E:\AndroidStudio\jbr'
 $jdk = $env:JAVA_HOME
 $root = 'E:\dsh\phone'
 $build = "$root\build"
-$VERCODE = '17'
-$VERNAME = '1.1.5'
+$VERCODE = '19'
+$VERNAME = '1.1.7'
 
 foreach ($d in @("$build\gen", "$build\classes", "$build\dex")) {
     New-Item -ItemType Directory -Force -Path $d | Out-Null
@@ -17,9 +17,10 @@ Remove-Item "$build\gen\*" -Recurse -Force -ErrorAction SilentlyContinue
 
 # java 源码去掉 BOM
 Get-ChildItem "$root\src" -Recurse -Filter *.java | ForEach-Object {
-    $t = [System.IO.File]::ReadAllText($_.FullName, [System.Text.Encoding]::UTF8)
-    if ($t.Length -gt 0 -and $t[0] -eq [char]0xFEFF) {
-        [System.IO.File]::WriteAllText($_.FullName, $t.Substring(1), (New-Object System.Text.UTF8Encoding($false)))
+    $bytes = [System.IO.File]::ReadAllBytes($_.FullName)
+    if ($bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF) {
+        [System.IO.File]::WriteAllBytes($_.FullName, $bytes[3..($bytes.Length - 1)])
+        Write-Host ("  strip BOM: " + $_.Name)
     }
 }
 
