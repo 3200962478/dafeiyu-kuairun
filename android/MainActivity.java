@@ -140,17 +140,17 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public boolean mockStart() {
-            boolean ok = mock != null && mock.start();
-            if (!ok) {
+        public String mockStart(final boolean gentleMode) {
+            if (mock == null) return "初始化失败";
+            final String err = mock.start(gentleMode);
+            if (err != null) {
                 runOnUiThread(new Runnable() {
                     public void run() {
-                        Toast.makeText(MainActivity.this,
-                                "请到「开发者选项 → 选择模拟位置信息应用」里选中本应用", Toast.LENGTH_LONG).show();
+                        Toast.makeText(MainActivity.this, err, Toast.LENGTH_LONG).show();
                     }
                 });
             }
-            return ok;
+            return err == null ? "ok" : err;
         }
 
         @JavascriptInterface
