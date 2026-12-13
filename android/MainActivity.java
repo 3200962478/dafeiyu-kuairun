@@ -36,6 +36,7 @@ public class MainActivity extends Activity {
     private TextView hudText;
     private Button hudBtn;
     private WindowManager wm;
+    private MockLocation mock;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -66,9 +67,11 @@ public class MainActivity extends Activity {
             }
             @Override
             public boolean onConsoleMessage(ConsoleMessage cm) {
+                android.util.Log.d("DFYJS", cm.message() + " @" + cm.lineNumber());
                 return true;
             }
         });
+        mock = new MockLocation(this);
         web.addJavascriptInterface(new Bridge(), "Native");
 
         setContentView(web);
@@ -119,8 +122,12 @@ public class MainActivity extends Activity {
         public void update(final String text, final String running) {
             runOnUiThread(new Runnable() {
                 public void run() {
-                    if (hudText != null) hudText.setText(text);
-                    if (hudBtn != null) hudBtn.setText("1".equals(running) ? "停止" : "开始");
+                    try {
+                        if (hudText != null) hudText.setText(text);
+                        if (hudBtn != null) hudBtn.setText("1".equals(running) ? "停止" : "开始");
+                    } catch (Exception e) {
+                        android.util.Log.d("DFY", "update failed: " + e);
+                    }
                 }
             });
         }
@@ -130,6 +137,32 @@ public class MainActivity extends Activity {
             runOnUiThread(new Runnable() {
                 public void run() { hideHud(); }
             });
+        }
+
+        @JavascriptInterface
+        public boolean mockStart() {
+            boolean ok = mock != null && mock.start();
+            if (!ok) {
+                runOnUiThread(new Runnable() {
+                    public void run() {
+                        Toast.makeText(MainActivity.this,
+                                "请到「开发者选项 → 选择模拟位置信息应用」里选中本应用", Toast.LENGTH_LONG).show();
+                    }
+                });
+            }
+            return ok;
+        }
+
+        @JavascriptInterface
+        public void mockStop() {
+            if (mock != null) mock.stop();
+        }
+
+        @JavascriptInterface
+        public void pushPos(final double lat, final double lng, final double speed) {
+            if (mock != null && mock.isActive()) {
+                mock.push(lat, lng, (float) speed);
+            }
         }
 
         @JavascriptInterface
@@ -252,6 +285,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         hideHud();
+        if (mock != null) { mock.stop(); mock = null; }
         if (server != null) { server.shutdown(); server = null; }
         if (web != null) {
             web.destroy();
