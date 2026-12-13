@@ -18,7 +18,7 @@ Write-Host '[1/6] aapt2 compile'
 if ($LASTEXITCODE -ne 0) { throw 'aapt2 compile failed' }
 
 Write-Host '[2/6] aapt2 link'
-& "$bt\aapt2.exe" link -o "$build\base.apk" -I $jar --manifest "$root\AndroidManifest.xml" "$build\res.zip" -A "$root\assets" --java "$build\gen" --min-sdk-version 26 --target-sdk-version 29 --version-code 12 --version-name 1.1.1
+& "$bt\aapt2.exe" link -o "$build\base.apk" -I $jar --manifest "$root\AndroidManifest.xml" "$build\res.zip" -A "$root\assets" --java "$build\gen" --min-sdk-version 26 --target-sdk-version 29 --version-code 13 --version-name 1.1.2
 if ($LASTEXITCODE -ne 0) { throw 'aapt2 link failed' }
 
 Write-Host '[3/6] javac'
@@ -62,5 +62,5 @@ Write-Host '[6/6] apksigner'
 if ($LASTEXITCODE -ne 0) { throw 'apksigner failed' }
 
 & "$bt\apksigner.bat" verify "$build\app-release.apk"
-Copy-Item "$build\app-release.apk" "$build\大肥鱼快跑-v1.1.1.apk" -Force
-Write-Host ('OK -> ' + [math]::Round((Get-Item "$build\大肥鱼快跑-v1.1.1.apk").Length / 1MB, 2) + ' MB')
+Copy-Item "$build\app-release.apk" "$build\大肥鱼快跑-v1.1.2.apk" -Force
+Write-Host ('OK -> ' + [math]::Round((Get-Item "$build\大肥鱼快跑-v1.1.2.apk").Length / 1MB, 2) + ' MB')
