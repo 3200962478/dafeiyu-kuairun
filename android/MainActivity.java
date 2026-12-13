@@ -21,6 +21,7 @@ import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.util.Log;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -28,6 +29,7 @@ public class MainActivity extends Activity {
 
     private WebView web;
     private TextView hud;
+    private LocalServer server;
     private WindowManager wm;
 
     @Override
@@ -51,7 +53,12 @@ public class MainActivity extends Activity {
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         web.setBackgroundColor(Color.parseColor("#0B0F16"));
 
-        web.setWebViewClient(new WebViewClient());
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView v, String url) {
+                Log.d("DFY", "page finished: " + url);
+            }
+        });
         web.setWebChromeClient(new WebChromeClient() {
             @Override
             public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback cb) {
@@ -65,7 +72,7 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new Bridge(), "Native");
 
         setContentView(web);
-        web.loadUrl("file:///android_asset/index.html");
+        startLocalServer();
 
         if (Build.VERSION.SDK_INT >= 23 &&
                 checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
@@ -73,6 +80,30 @@ public class MainActivity extends Activity {
                     Manifest.permission.ACCESS_FINE_LOCATION,
                     Manifest.permission.ACCESS_COARSE_LOCATION}, 1);
         }
+    }
+
+    private void startLocalServer() {
+        server = new LocalServer(this, new LocalServer.Listener() {
+            @Override
+            public void onReady(final int port) {
+                runOnUiThread(new Runnable() {
+                    public void run() {
+                        web.loadUrl("http://127.0.0.1:" + port + "/index.html");
+                    }
+                });
+            }
+
+            @Override
+            public void onFail(Exception e) {
+                runOnUiThread(new Runnable() {
+                    public void run() {
+                        // 本机服务起不来就退回 file://
+                        web.loadUrl("file:///android_asset/index.html");
+                    }
+                });
+            }
+        });
+        server.start();
     }
 
     // ---------- 悬浮小窗 ----------
@@ -167,6 +198,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         hideHud();
+        if (server != null) { server.shutdown(); server = null; }
         if (web != null) {
             web.destroy();
             web = null;
