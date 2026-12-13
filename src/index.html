@@ -244,7 +244,7 @@ function renderHome() {
           <span class="hint" id="varhint"></span>
         </div>
         <button class="runbtn ${S.running ? "stop" : ""}" id="run">${S.running ? "停止跑步" : "开始跑步"}</button>
-        <div class="foot">完全免费 · 赞赏随意 · v1.1.5</div>
+        <div class="foot">完全免费 · 赞赏随意 · v1.1.6</div>
       </div>
       <div class="cards">${cards}</div>
     </div>`;
@@ -746,8 +746,9 @@ function renderTrack() {
     </div>
     <div class="cade" style="margin-top:10px">
       <span class="lab">模拟定位</span>
-      <button class="vbtn ${S.mock ? "" : "on"}" data-mock="0">关</button>
-      <button class="vbtn ${S.mock ? "on" : ""}" data-mock="1">开</button>
+      <button class="vbtn ${S.mock === 0 ? "on" : ""}" data-mock="0">关</button>
+      <button class="vbtn ${S.mock === 1 ? "on" : ""}" data-mock="1">标准</button>
+      <button class="vbtn ${S.mock === 2 ? "on" : ""}" data-mock="2">温和</button>
       <span class="hint" id="mockhint"></span>
     </div>
     <div class="box" style="margin-top:12px"><h3>说明</h3><p>· 至少两个路点才能形成路线；
@@ -790,11 +791,11 @@ function renderTrack() {
   });
   app.querySelectorAll(".vbtn[data-mock]").forEach(function (b) {
     b.onclick = function () {
-      const want = b.dataset.mock === "1";
-      if (want) {
+      const lvl = Number(b.dataset.mock) || 0;
+      if (lvl > 0) {
         if (window.Native && Native.mockStart) {
           let ok = false;
-          try { ok = Native.mockStart(); } catch (e) {}
+          try { if (Native.mockStop) Native.mockStop(); ok = Native.mockStart(lvl === 2); } catch (e) {}
           if (!ok) { toast("请先在开发者选项里把本应用设为模拟位置应用"); return; }
         } else {
           toast("当前平台不支持系统级模拟定位"); return;
@@ -802,12 +803,12 @@ function renderTrack() {
       } else if (window.Native && Native.mockStop) {
         try { Native.mockStop(); } catch (e) {}
       }
-      S.mock = want ? 1 : 0;
+      S.mock = lvl;
       save();
       app.querySelectorAll(".vbtn[data-mock]").forEach(function (x) { x.classList.remove("on"); });
       b.classList.add("on");
       const mh = $("#mockhint");
-      if (mh) mh.textContent = S.mock ? "已接管系统 GPS，其它 App 也会看到这个位置" : "";
+      if (mh) mh.textContent = S.mock === 2 ? "只替换网络定位，保留真实 GPS（部分 App 可用）" : (S.mock === 1 ? "已接管系统 GPS 与网络定位" : "");
     };
   });
   $("#loc").onclick = function () { toast("正在实时定位…"); if (geoWatch !== null) { navigator.geolocation.clearWatch(geoWatch); geoWatch = null; } startRealTimeLocation(); };
@@ -981,7 +982,7 @@ function startRun() {
     try {
       const pts = (mapPts && mapPts.length >= 2) ? mapPts : (S.pos ? [S.pos] : []);
       const arr = pts.map(function (p) { return [p.lat, p.lng]; });
-      if (arr.length >= 2) Native.startMockRun(JSON.stringify(arr), S.cadence * 0.9 / 60 * (S.varFactor || 1), !!S.loop);
+      if (arr.length >= 2) Native.startMockRun(JSON.stringify(arr), S.cadence * 0.9 / 60 * (S.varFactor || 1), !!S.loop, S.mock === 2);
       else toast("先在轨迹模式选好路线，模拟定位才有效");
     } catch (e) {}
   }
