@@ -1,0 +1,15 @@
+# build output
+out/
+dist/
+*.zip
+payload.zip
+
+# runtime data
+userdata/
+log.txt
+*.log
+
+# os
+Thumbs.db
+desktop.ini
+.DS_Store
