@@ -21,6 +21,16 @@
 ![高德卫星图](screenshots/map-satellite.png)
 ![赞赏](screenshots/tip.png)
 
+## 在线版（iPhone / iPad 直接可用）
+
+**https://3200962478.github.io/dafeiyu-kuairun/**
+
+用 Safari 打开 → 点底部「分享」→「添加到主屏幕」，就会像 App 一样全屏运行（PWA，支持离线）。
+安卓 Chrome / 微信浏览器也能直接打开。
+
+> iOS 不允许网页修改系统定位，所以在线版只做「路线 + 配速 + 定位展示」的本地模拟；
+> 想真正替换定位，只有越狱或系统级方案，App Store 也不会允许。
+
 ## 下载
 
 到 [Releases](../../releases/latest) 下载最新版：
