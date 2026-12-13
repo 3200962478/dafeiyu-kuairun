@@ -1,0 +1,78 @@
+name: build-and-release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 读取版本号
+        id: ver
+        shell: pwsh
+        run: |
+          $v = "${{ github.ref_name }}"
+          if ($v -like "v*") { $v = $v.Substring(1) } else { $v = "dev" }
+          "version=$v" >> $env:GITHUB_OUTPUT
+
+      - name: 下载 WebView2 SDK
+        shell: pwsh
+        run: |
+          Invoke-WebRequest "https://www.nuget.org/api/v2/package/Microsoft.Web.WebView2/1.0.4314.35" -OutFile wv2.zip
+          Expand-Archive wv2.zip -DestinationPath wv2 -Force
+
+      - name: 编译主程序
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force out\app | Out-Null
+          $csc = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          & $csc /nologo /target:winexe /platform:x64 /optimize+ /out:out\大肥鱼快跑.exe `
+            /r:wv2\lib\net462\Microsoft.Web.WebView2.Core.dll `
+            /r:wv2\lib\net462\Microsoft.Web.WebView2.WinForms.dll `
+            /r:System.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll `
+            /win32icon:src\icon.ico src\Program.cs
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Copy-Item wv2\lib\net462\Microsoft.Web.WebView2.Core.dll out\
+          Copy-Item wv2\lib\net462\Microsoft.Web.WebView2.WinForms.dll out\
+          Copy-Item wv2\runtimes\win-x64\native\WebView2Loader.dll out\
+          Copy-Item src\index.html out\app\
+          Copy-Item src\qr-wechat.jpg out\app\
+          Copy-Item src\qr-alipay.jpg out\app\
+          Copy-Item src\vendor out\app\vendor -Recurse
+
+      - name: 打包便携版
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force portable\大肥鱼快跑 | Out-Null
+          Copy-Item out\* portable\大肥鱼快跑 -Recurse -Force
+          Compress-Archive -Path portable\大肥鱼快跑 -DestinationPath "大肥鱼快跑-便携版-v${{ steps.ver.outputs.version }}.zip" -Force
+
+      - name: 生成安装包
+        shell: pwsh
+        run: |
+          Compress-Archive -Path out\* -DestinationPath payload.zip -Force
+          $csc = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          & $csc /nologo /target:winexe /platform:x64 /optimize+ `
+            /out:"大肥鱼快跑-安装程序-v${{ steps.ver.outputs.version }}.exe" `
+            /resource:payload.zip,payload.zip `
+            /r:System.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll `
+            /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:System.Management.dll `
+            /win32icon:src\icon.ico installer\Setup.cs
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: 发布 Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: 大肥鱼快跑 v${{ steps.ver.outputs.version }}
+          body_path: docs/发布说明-v1.0.8.md
+          files: |
+            大肥鱼快跑-安装程序-v${{ steps.ver.outputs.version }}.exe
+            大肥鱼快跑-便携版-v${{ steps.ver.outputs.version }}.zip
