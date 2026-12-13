@@ -25,6 +25,7 @@ public class MockService extends Service {
     public static final String EXTRA_ROUTE = "route";
     public static final String EXTRA_SPEED = "speed";
     public static final String EXTRA_LOOP = "loop";
+    public static final String EXTRA_GENTLE = "gentle";
 
     private static final String CH = "dafeiyu_mock";
     private static final int NOTI_ID = 1001;
@@ -39,6 +40,7 @@ public class MockService extends Service {
     private double total = 0;
     private double speed = 2.7;
     private boolean loop = true;
+    private boolean gentle = false;
     private double traveled = 0;
 
     private final Runnable tick = new Runnable() {
@@ -66,11 +68,12 @@ public class MockService extends Service {
             parseRoute(intent.getStringExtra(EXTRA_ROUTE));
             speed = intent.getDoubleExtra(EXTRA_SPEED, 2.7);
             loop = intent.getBooleanExtra(EXTRA_LOOP, true);
+            gentle = intent.getBooleanExtra(EXTRA_GENTLE, false);
             traveled = 0;
         }
         startForeground(NOTI_ID, buildNotification());
         if (mock == null) mock = new MockLocation(this);
-        if (!mock.start()) {
+        if (!mock.start(gentle)) {
             Log.d("DFY", "service: mock not allowed");
         }
         if (thread == null) {
