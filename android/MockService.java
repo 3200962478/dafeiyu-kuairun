@@ -73,7 +73,7 @@ public class MockService extends Service {
         }
         startForeground(NOTI_ID, buildNotification());
         if (mock == null) mock = new MockLocation(this);
-        if (!mock.start(gentle)) {
+        if (mock.start(gentle) != null) {
             Log.d("DFY", "service: mock not allowed");
         }
         if (thread == null) {
