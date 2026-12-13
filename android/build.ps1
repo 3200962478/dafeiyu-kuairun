@@ -18,7 +18,7 @@ Write-Host '[1/6] aapt2 compile'
 if ($LASTEXITCODE -ne 0) { throw 'aapt2 compile failed' }
 
 Write-Host '[2/6] aapt2 link'
-& "$bt\aapt2.exe" link -o "$build\base.apk" -I $jar --manifest "$root\AndroidManifest.xml" "$build\res.zip" -A "$root\assets" --java "$build\gen" --min-sdk-version 26 --target-sdk-version 34 --version-code 8 --version-name 1.0.8
+& "$bt\aapt2.exe" link -o "$build\base.apk" -I $jar --manifest "$root\AndroidManifest.xml" "$build\res.zip" -A "$root\assets" --java "$build\gen" --min-sdk-version 26 --target-sdk-version 34 --version-code 11 --version-name 1.1.0
 if ($LASTEXITCODE -ne 0) { throw 'aapt2 link failed' }
 
 Write-Host '[3/6] javac'
@@ -44,9 +44,9 @@ $zip.Dispose()
 if ($LASTEXITCODE -ne 0) { throw 'zipalign failed' }
 
 Write-Host '[6/6] apksigner'
-& "$bt\apksigner.bat" sign --ks "$env:USERPROFILE\.android\debug.keystore" --ks-pass pass:android --key-pass pass:android --ks-key-alias androiddebugkey --out "$build\app-release.apk" "$build\aligned.apk"
+& "$bt\apksigner.bat" sign --ks "E:\dsh\phone\release.keystore" --ks-pass pass:dafeiyu2026 --key-pass pass:dafeiyu2026 --ks-key-alias dafeiyu --out "$build\app-release.apk" "$build\aligned.apk"
 if ($LASTEXITCODE -ne 0) { throw 'apksigner failed' }
 
 & "$bt\apksigner.bat" verify "$build\app-release.apk"
-Copy-Item "$build\app-release.apk" "$build\大肥鱼快跑-v1.0.8.apk" -Force
-Write-Host ('OK -> ' + [math]::Round((Get-Item "$build\大肥鱼快跑-v1.0.8.apk").Length / 1MB, 2) + ' MB')
+Copy-Item "$build\app-release.apk" "$build\大肥鱼快跑-v1.1.0.apk" -Force
+Write-Host ('OK -> ' + [math]::Round((Get-Item "$build\大肥鱼快跑-v1.1.0.apk").Length / 1MB, 2) + ' MB')
