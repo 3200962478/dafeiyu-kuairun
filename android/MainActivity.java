@@ -154,7 +154,35 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void startMockRun(final String routeJson, final double speedMps, final boolean loopRoute) {
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    try {
+                        Intent i = new Intent(MainActivity.this, MockService.class);
+                        i.setAction(MockService.ACTION_START);
+                        i.putExtra(MockService.EXTRA_ROUTE, routeJson);
+                        i.putExtra(MockService.EXTRA_SPEED, speedMps);
+                        i.putExtra(MockService.EXTRA_LOOP, loopRoute);
+                        if (Build.VERSION.SDK_INT >= 26) startForegroundService(i);
+                        else startService(i);
+                    } catch (Exception e) {
+                        Toast.makeText(MainActivity.this, "后台模拟定位启动失败：" + e, Toast.LENGTH_LONG).show();
+                    }
+                }
+            });
+        }
+
+        @JavascriptInterface
         public void mockStop() {
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    try {
+                        Intent i = new Intent(MainActivity.this, MockService.class);
+                        i.setAction(MockService.ACTION_STOP);
+                        startService(i);
+                    } catch (Exception ignored) { }
+                }
+            });
             if (mock != null) mock.stop();
         }
 
