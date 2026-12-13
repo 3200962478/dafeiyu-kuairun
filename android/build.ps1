@@ -6,6 +6,8 @@ $env:JAVA_HOME = 'E:\AndroidStudio\jbr'
 $jdk = $env:JAVA_HOME
 $root = 'E:\dsh\phone'
 $build = "$root\build"
+$VERCODE = '17'
+$VERNAME = '1.1.5'
 
 foreach ($d in @("$build\gen", "$build\classes", "$build\dex")) {
     New-Item -ItemType Directory -Force -Path $d | Out-Null
@@ -13,12 +15,20 @@ foreach ($d in @("$build\gen", "$build\classes", "$build\dex")) {
 Get-ChildItem "$build\classes" -Recurse -File -ErrorAction SilentlyContinue | Remove-Item -Force
 Remove-Item "$build\gen\*" -Recurse -Force -ErrorAction SilentlyContinue
 
+# java 源码去掉 BOM
+Get-ChildItem "$root\src" -Recurse -Filter *.java | ForEach-Object {
+    $t = [System.IO.File]::ReadAllText($_.FullName, [System.Text.Encoding]::UTF8)
+    if ($t.Length -gt 0 -and $t[0] -eq [char]0xFEFF) {
+        [System.IO.File]::WriteAllText($_.FullName, $t.Substring(1), (New-Object System.Text.UTF8Encoding($false)))
+    }
+}
+
 Write-Host '[1/6] aapt2 compile'
 & "$bt\aapt2.exe" compile --dir "$root\res" -o "$build\res.zip"
 if ($LASTEXITCODE -ne 0) { throw 'aapt2 compile failed' }
 
 Write-Host '[2/6] aapt2 link'
-& "$bt\aapt2.exe" link -o "$build\base.apk" -I $jar --manifest "$root\AndroidManifest.xml" "$build\res.zip" -A "$root\assets" --java "$build\gen" --min-sdk-version 26 --target-sdk-version 29 --version-code 13 --version-name 1.1.2
+& "$bt\aapt2.exe" link -o "$build\base.apk" -I $jar --manifest "$root\AndroidManifest.xml" "$build\res.zip" -A "$root\assets" --java "$build\gen" --min-sdk-version 26 --target-sdk-version 29 --version-code $VERCODE --version-name $VERNAME
 if ($LASTEXITCODE -ne 0) { throw 'aapt2 link failed' }
 
 Write-Host '[3/6] javac'
@@ -32,7 +42,7 @@ $classes = @(Get-ChildItem "$build\classes" -Recurse -Filter *.class | ForEach-O
 & "$bt\d8.bat" --release --lib $jar --min-api 26 --output "$build\dex" $classes
 if ($LASTEXITCODE -ne 0) { throw 'd8 failed' }
 
-Write-Host '[5/6] package + zipalign'
+Write-Host '[5/6] package + fix asset names + zipalign'
 Copy-Item "$build\base.apk" "$build\unsigned.apk" -Force
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $zip = [System.IO.Compression.ZipFile]::Open("$build\unsigned.apk", 'Update')
@@ -40,15 +50,15 @@ $entry = $zip.GetEntry('classes.dex')
 if ($entry) { $entry.Delete() }
 [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, "$build\dex\classes.dex", 'classes.dex') | Out-Null
 $zip.Dispose()
-# aapt2 在 Windows 上会把 assets 子目录写成反斜杠，这里统一改成正斜杠
+
+# aapt2 在 Windows 上会把 assets 子目录写成反斜杠，统一改成正斜杠
 $in = "$build\unsigned.apk"; $fixed = "$build\unsigned-fixed.apk"
 Remove-Item $fixed -ErrorAction SilentlyContinue
 $srcZip = [System.IO.Compression.ZipFile]::OpenRead($in)
 $dstZip = [System.IO.Compression.ZipFile]::Open($fixed, [System.IO.Compression.ZipArchiveMode]::Create)
 foreach ($e in $srcZip.Entries) {
     $name = $e.FullName.Replace('\', '/')
-    if ($e.CompressedLength -eq $e.Length) { $lvl = [System.IO.Compression.CompressionLevel]::NoCompression } else { $lvl = [System.IO.Compression.CompressionLevel]::Optimal }
-    $ne = $dstZip.CreateEntry($name, $lvl)
+    $ne = $dstZip.CreateEntry($name, [System.IO.Compression.CompressionLevel]::Optimal)
     $ne.LastWriteTime = $e.LastWriteTime
     $s = $e.Open(); $t = $ne.Open(); $s.CopyTo($t); $t.Dispose(); $s.Dispose()
 }
@@ -62,5 +72,4 @@ Write-Host '[6/6] apksigner'
 if ($LASTEXITCODE -ne 0) { throw 'apksigner failed' }
 
 & "$bt\apksigner.bat" verify "$build\app-release.apk"
-Copy-Item "$build\app-release.apk" "$build\大肥鱼快跑-v1.1.2.apk" -Force
-Write-Host ('OK -> ' + [math]::Round((Get-Item "$build\大肥鱼快跑-v1.1.2.apk").Length / 1MB, 2) + ' MB')
+Write-Host ('OK -> ' + [math]::Round((Get-Item "$build\app-release.apk").Length / 1MB, 2) + ' MB')
