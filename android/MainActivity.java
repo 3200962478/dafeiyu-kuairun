@@ -12,6 +12,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.view.Gravity;
+import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
 import android.webkit.ConsoleMessage;
@@ -21,15 +22,19 @@ import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
-import android.util.Log;
+import android.widget.Button;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
 public class MainActivity extends Activity {
 
     private WebView web;
-    private TextView hud;
     private LocalServer server;
+
+    private LinearLayout hudBox;
+    private TextView hudText;
+    private Button hudBtn;
     private WindowManager wm;
 
     @Override
@@ -53,12 +58,7 @@ public class MainActivity extends Activity {
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         web.setBackgroundColor(Color.parseColor("#0B0F16"));
 
-        web.setWebViewClient(new WebViewClient() {
-            @Override
-            public void onPageFinished(WebView v, String url) {
-                Log.d("DFY", "page finished: " + url);
-            }
-        });
+        web.setWebViewClient(new WebViewClient());
         web.setWebChromeClient(new WebChromeClient() {
             @Override
             public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback cb) {
@@ -97,7 +97,6 @@ public class MainActivity extends Activity {
             public void onFail(Exception e) {
                 runOnUiThread(new Runnable() {
                     public void run() {
-                        // 本机服务起不来就退回 file://
                         web.loadUrl("file:///android_asset/index.html");
                     }
                 });
@@ -106,8 +105,9 @@ public class MainActivity extends Activity {
         server.start();
     }
 
-    // ---------- 悬浮小窗 ----------
+    // ---------- 与网页交互 ----------
     public class Bridge {
+
         @JavascriptInterface
         public void show() {
             runOnUiThread(new Runnable() {
@@ -116,10 +116,11 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void update(final String text) {
+        public void update(final String text, final String running) {
             runOnUiThread(new Runnable() {
                 public void run() {
-                    if (hud != null) hud.setText(text);
+                    if (hudText != null) hudText.setText(text);
+                    if (hudBtn != null) hudBtn.setText("1".equals(running) ? "停止" : "开始");
                 }
             });
         }
@@ -130,10 +131,32 @@ public class MainActivity extends Activity {
                 public void run() { hideHud(); }
             });
         }
+
+        @JavascriptInterface
+        public void openApp(final String app) {
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    try {
+                        String pkg = "alipay".equals(app) ? "com.eg.android.AlipayGphone" : "com.tencent.mm";
+                        Intent i = getPackageManager().getLaunchIntentForPackage(pkg);
+                        if (i != null) {
+                            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                            startActivity(i);
+                        } else {
+                            Toast.makeText(MainActivity.this,
+                                    "alipay".equals(app) ? "没装支付宝" : "没装微信", Toast.LENGTH_SHORT).show();
+                        }
+                    } catch (Exception e) {
+                        Toast.makeText(MainActivity.this, "打开失败", Toast.LENGTH_SHORT).show();
+                    }
+                }
+            });
+        }
     }
 
+    // ---------- 悬浮小窗（带开始/停止按钮） ----------
     private void showHud() {
-        if (hud != null) return;
+        if (hudBox != null) return;
         if (Build.VERSION.SDK_INT >= 23 && !Settings.canDrawOverlays(this)) {
             Toast.makeText(this, "请允许「显示在其他应用上层」，小窗才能显示", Toast.LENGTH_LONG).show();
             try {
@@ -144,17 +167,46 @@ public class MainActivity extends Activity {
             return;
         }
         wm = (WindowManager) getSystemService(WINDOW_SERVICE);
-        hud = new TextView(this);
-        hud.setText("准备中…");
-        hud.setTextColor(Color.WHITE);
-        hud.setTextSize(13);
-        hud.setPadding(dp(16), dp(9), dp(16), dp(9));
+
+        hudBox = new LinearLayout(this);
+        hudBox.setOrientation(LinearLayout.HORIZONTAL);
+        hudBox.setGravity(Gravity.CENTER_VERTICAL);
+        hudBox.setPadding(dp(14), dp(6), dp(6), dp(6));
 
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0xE6101622);
-        bg.setCornerRadius(dp(24));
-        bg.setStroke(dp(1), 0x804D6BFE);
-        hud.setBackground(bg);
+        bg.setColor(0xEE101622);
+        bg.setCornerRadius(dp(26));
+        bg.setStroke(dp(1), 0x994D6BFE);
+        hudBox.setBackground(bg);
+
+        hudText = new TextView(this);
+        hudText.setText("准备中…");
+        hudText.setTextColor(Color.WHITE);
+        hudText.setTextSize(12.5f);
+        hudText.setPadding(0, 0, dp(10), 0);
+
+        hudBtn = new Button(this);
+        hudBtn.setText("开始");
+        hudBtn.setTextSize(12f);
+        hudBtn.setTextColor(Color.WHITE);
+        hudBtn.setAllCaps(false);
+        hudBtn.setPadding(dp(10), 0, dp(10), 0);
+        hudBtn.setMinWidth(0);
+        hudBtn.setMinimumWidth(0);
+        hudBtn.setMinHeight(0);
+        hudBtn.setMinimumHeight(0);
+        GradientDrawable bb = new GradientDrawable();
+        bb.setColor(0xFF34D07F);
+        bb.setCornerRadius(dp(20));
+        hudBtn.setBackground(bb);
+        hudBtn.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                if (web != null) web.evaluateJavascript("window.toggleRun && window.toggleRun();", null);
+            }
+        });
+
+        hudBox.addView(hudText);
+        hudBox.addView(hudBtn);
 
         WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
                 WindowManager.LayoutParams.WRAP_CONTENT,
@@ -167,19 +219,21 @@ public class MainActivity extends Activity {
                         | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
                 PixelFormat.TRANSLUCENT);
         lp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
-        lp.y = dp(96);
+        lp.y = dp(92);
         try {
-            wm.addView(hud, lp);
+            wm.addView(hudBox, lp);
         } catch (Exception e) {
-            hud = null;
+            hudBox = null;
         }
     }
 
     private void hideHud() {
-        if (hud != null && wm != null) {
-            try { wm.removeView(hud); } catch (Exception ignored) { }
+        if (hudBox != null && wm != null) {
+            try { wm.removeView(hudBox); } catch (Exception ignored) { }
         }
-        hud = null;
+        hudBox = null;
+        hudText = null;
+        hudBtn = null;
     }
 
     private int dp(int v) {
