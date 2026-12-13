@@ -252,7 +252,7 @@ function renderHome() {
           <span class="hint" id="varhint"></span>
         </div>
         <button class="runbtn ${S.running ? "stop" : ""}" id="run">${S.running ? "停止跑步" : "开始跑步"}</button>
-        <div class="foot">完全免费 · 赞赏随意 · v1.0.8</div>
+        <div class="foot">完全免费 · 赞赏随意 · v1.1.0</div>
       </div>
       <div class="cards">${cards}</div>
     </div>`;
@@ -863,6 +863,7 @@ function startRun() {
   S.steps = 0;
   S.runM = 0;
   runTimer = setInterval(tickRun, 1000);
+  if (window.Native && Native.show) { try { Native.show(); } catch (e) {} }
   refreshRunUI();
   toast("开始跑步");
 }
@@ -871,6 +872,7 @@ function stopRun() {
   clearInterval(runTimer); runTimer = null;
   refreshRunUI();
   save();
+  if (window.Native && Native.hide) { try { Native.hide(); } catch (e) {} }
 }
 function refreshRunUI() {
   const b = $("#run");
@@ -900,6 +902,9 @@ function tickRun() {
   const pc = $("#pace"); if (pc) pc.textContent = paceText(S.cadence);
   updateCadenceHint();
   if (S.view === "track") { drawTrack(); updateMapPosition(); updatePosLine(); }
+  if (window.Native && Native.update) {
+    try { Native.update("配速 " + paceText(S.cadence) + "  ·  " + fmt(S.total) + " km  ·  " + Math.floor(S.steps) + " 步"); } catch (e) {}
+  }
 }
 
 /* ================= 鲸鱼动画 ================= */
