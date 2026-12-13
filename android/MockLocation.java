@@ -15,15 +15,20 @@ public class MockLocation {
 
     private final LocationManager lm;
     private boolean active = false;
+    private boolean gpsInjected = false;
 
     public MockLocation(Context c) {
         lm = (LocationManager) c.getApplicationContext().getSystemService(Context.LOCATION_SERVICE);
     }
 
-    public boolean start() {
+    public boolean start() { return start(false); }
+
+    /** gentle=true 时只注入网络定位，保留真实 GPS 可用 */
+    public boolean start(boolean gentle) {
         if (active) return true;
         try {
-            addProvider(LocationManager.GPS_PROVIDER);
+            gpsInjected = !gentle;
+            if (!gentle) addProvider(LocationManager.GPS_PROVIDER);
             addProvider(LocationManager.NETWORK_PROVIDER);
             active = true;
             Log.d("DFY", "mock location started");
@@ -51,7 +56,7 @@ public class MockLocation {
     public void push(double lat, double lng, float speed) {
         if (!active) return;
         try {
-            set(LocationManager.GPS_PROVIDER, lat, lng, speed);
+            if (gpsInjected) set(LocationManager.GPS_PROVIDER, lat, lng, speed);
             set(LocationManager.NETWORK_PROVIDER, lat, lng, speed);
         } catch (Exception e) {
             Log.d("DFY", "push failed: " + e);
