@@ -154,7 +154,7 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void startMockRun(final String routeJson, final double speedMps, final boolean loopRoute) {
+        public void startMockRun(final String routeJson, final double speedMps, final boolean loopRoute, final boolean gentleMode) {
             runOnUiThread(new Runnable() {
                 public void run() {
                     try {
@@ -163,6 +163,7 @@ public class MainActivity extends Activity {
                         i.putExtra(MockService.EXTRA_ROUTE, routeJson);
                         i.putExtra(MockService.EXTRA_SPEED, speedMps);
                         i.putExtra(MockService.EXTRA_LOOP, loopRoute);
+                        i.putExtra(MockService.EXTRA_GENTLE, gentleMode);
                         if (Build.VERSION.SDK_INT >= 26) startForegroundService(i);
                         else startService(i);
                     } catch (Exception e) {
