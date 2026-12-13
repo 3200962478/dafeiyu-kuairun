@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
@@ -244,7 +244,7 @@ function renderHome() {
           <span class="hint" id="varhint"></span>
         </div>
         <button class="runbtn ${S.running ? "stop" : ""}" id="run">${S.running ? "停止跑步" : "开始跑步"}</button>
-        <div class="foot">完全免费 · 赞赏随意 · v1.1.4</div>
+        <div class="foot">完全免费 · 赞赏随意 · v1.1.5</div>
       </div>
       <div class="cards">${cards}</div>
     </div>`;
@@ -891,7 +891,7 @@ function renderTutorial() {
 ⑤ 国产系统额外项：华为「应用启动管理」设为手动并全开、关闭「纯净模式」；
    小米/Redmi 打开「自启动」「后台弹出界面」；OPPO/vivo 允许「后台运行」「锁屏显示」；<br>
 ⑥ 系统级模拟定位（可选，安卓）：设置 → 关于手机 → 连点「版本号」7 次开启开发者选项 →<br>
-   开发者选项 → 「选择模拟位置信息应用」→ 选「大肥鱼快跑」→ 回到轨迹模式把「模拟定位」设为开。<br>
+   开发者选项 → 「选择模拟位置信息应用」→ 选「大肥鱼快跑」→ 回到轨迹模式把「模拟定位」设为开；开启后通知栏会出现「模拟定位运行中」，切到支付宝/校园跑 App 也不会停。<br>
    开启后本应用会把 GPS 坐标真的改成路线上的位置，其它 App 读到的也是这个位置。</p></div>
     <div class="box"><h3>6. 地图加载不出来</h3><p>地图和卫星图需要联网（Wi-Fi 或流量），且需要允许应用访问网络：
 · 检查手机的「数据网络 / WLAN」是否对该应用开放（部分手机有「应用联网管理」）；
@@ -977,6 +977,14 @@ function startRun() {
   S.runM = 0;
   runTimer = setInterval(tickRun, 1000);
   if (window.Native && Native.show) { try { Native.show(); } catch (e) {} }
+  if (S.mock && window.Native && Native.startMockRun) {
+    try {
+      const pts = (mapPts && mapPts.length >= 2) ? mapPts : (S.pos ? [S.pos] : []);
+      const arr = pts.map(function (p) { return [p.lat, p.lng]; });
+      if (arr.length >= 2) Native.startMockRun(JSON.stringify(arr), S.cadence * 0.9 / 60 * (S.varFactor || 1), !!S.loop);
+      else toast("先在轨迹模式选好路线，模拟定位才有效");
+    } catch (e) {}
+  }
   refreshRunUI();
   toast("开始跑步");
 }
