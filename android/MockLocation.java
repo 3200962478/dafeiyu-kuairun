@@ -21,26 +21,34 @@ public class MockLocation {
         lm = (LocationManager) c.getApplicationContext().getSystemService(Context.LOCATION_SERVICE);
     }
 
-    public boolean start() { return start(false); }
+    public boolean start() { return start(false) == null; }
 
     /** gentle=true 时只注入网络定位，保留真实 GPS 可用 */
-    public boolean start(boolean gentle) {
-        if (active) return true;
+    /** 返回 null 表示成功，否则返回失败原因 */
+    public String start(boolean gentle) {
+        if (active) return null;
         try {
             gpsInjected = !gentle;
             if (!gentle) addProvider(LocationManager.GPS_PROVIDER);
             addProvider(LocationManager.NETWORK_PROVIDER);
             active = true;
             Log.d("DFY", "mock location started");
-            return true;
+            return null;
         } catch (SecurityException e) {
             Log.d("DFY", "mock location not allowed: " + e);
             active = false;
-            return false;
+            String m = String.valueOf(e.getMessage());
+            if (m.contains("AppOps") || m.contains("mock")) {
+                return "系统拒绝了模拟定位权限：请在 开发者选项 → 选择模拟位置信息应用 里选中「大肥鱼快跑」，然后完全退出本应用重开";
+            }
+            if (m.toLowerCase().contains("location")) {
+                return "缺少定位权限：请到 设置 → 应用 → 大肥鱼快跑 → 权限 里允许定位（精确位置）";
+            }
+            return "无法启用模拟定位：" + m;
         } catch (Exception e) {
             Log.d("DFY", "mock location failed: " + e);
             active = false;
-            return false;
+            return "无法启用模拟定位：" + e;
         }
     }
 
