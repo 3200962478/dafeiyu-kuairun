@@ -18,7 +18,7 @@ Write-Host '[1/6] aapt2 compile'
 if ($LASTEXITCODE -ne 0) { throw 'aapt2 compile failed' }
 
 Write-Host '[2/6] aapt2 link'
-& "$bt\aapt2.exe" link -o "$build\base.apk" -I $jar --manifest "$root\AndroidManifest.xml" "$build\res.zip" -A "$root\assets" --java "$build\gen" --min-sdk-version 26 --target-sdk-version 34 --version-code 11 --version-name 1.1.0
+& "$bt\aapt2.exe" link -o "$build\base.apk" -I $jar --manifest "$root\AndroidManifest.xml" "$build\res.zip" -A "$root\assets" --java "$build\gen" --min-sdk-version 26 --target-sdk-version 29 --version-code 12 --version-name 1.1.1
 if ($LASTEXITCODE -ne 0) { throw 'aapt2 link failed' }
 
 Write-Host '[3/6] javac'
@@ -40,7 +40,21 @@ $entry = $zip.GetEntry('classes.dex')
 if ($entry) { $entry.Delete() }
 [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, "$build\dex\classes.dex", 'classes.dex') | Out-Null
 $zip.Dispose()
-& "$bt\zipalign.exe" -f -p 4 "$build\unsigned.apk" "$build\aligned.apk"
+# aapt2 在 Windows 上会把 assets 子目录写成反斜杠，这里统一改成正斜杠
+$in = "$build\unsigned.apk"; $fixed = "$build\unsigned-fixed.apk"
+Remove-Item $fixed -ErrorAction SilentlyContinue
+$srcZip = [System.IO.Compression.ZipFile]::OpenRead($in)
+$dstZip = [System.IO.Compression.ZipFile]::Open($fixed, [System.IO.Compression.ZipArchiveMode]::Create)
+foreach ($e in $srcZip.Entries) {
+    $name = $e.FullName.Replace('\', '/')
+    if ($e.CompressedLength -eq $e.Length) { $lvl = [System.IO.Compression.CompressionLevel]::NoCompression } else { $lvl = [System.IO.Compression.CompressionLevel]::Optimal }
+    $ne = $dstZip.CreateEntry($name, $lvl)
+    $ne.LastWriteTime = $e.LastWriteTime
+    $s = $e.Open(); $t = $ne.Open(); $s.CopyTo($t); $t.Dispose(); $s.Dispose()
+}
+$srcZip.Dispose(); $dstZip.Dispose()
+
+& "$bt\zipalign.exe" -f -p 4 "$build\unsigned-fixed.apk" "$build\aligned.apk"
 if ($LASTEXITCODE -ne 0) { throw 'zipalign failed' }
 
 Write-Host '[6/6] apksigner'
@@ -48,5 +62,5 @@ Write-Host '[6/6] apksigner'
 if ($LASTEXITCODE -ne 0) { throw 'apksigner failed' }
 
 & "$bt\apksigner.bat" verify "$build\app-release.apk"
-Copy-Item "$build\app-release.apk" "$build\大肥鱼快跑-v1.1.0.apk" -Force
-Write-Host ('OK -> ' + [math]::Round((Get-Item "$build\大肥鱼快跑-v1.1.0.apk").Length / 1MB, 2) + ' MB')
+Copy-Item "$build\app-release.apk" "$build\大肥鱼快跑-v1.1.1.apk" -Force
+Write-Host ('OK -> ' + [math]::Round((Get-Item "$build\大肥鱼快跑-v1.1.1.apk").Length / 1MB, 2) + ' MB')
